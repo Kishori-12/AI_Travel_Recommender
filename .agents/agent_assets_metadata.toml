@@ -1,0 +1,62 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "DeWzR8nAapuu-Z4CUwxsw"
+uri = "file://artifacts/india-travel/public/images/taj-mahal.png"
+type = "image"
+title = "Taj Mahal at golden hour"
+
+[[generated]]
+id = "q8P-UUUfLRAXMf7wop-Qe"
+uri = "file://artifacts/india-travel/public/images/goa.png"
+type = "image"
+title = "Goa tropical beach sunset"
+
+[[generated]]
+id = "DWmmLQOqHYXsRtoN2NJRa"
+uri = "file://artifacts/india-travel/public/images/leh.png"
+type = "image"
+title = "Leh Ladakh mountains"
+
+[[generated]]
+id = "CIw7DojxdRQkXK5_7aGP8"
+uri = "file://artifacts/india-travel/public/images/kerala.png"
+type = "image"
+title = "Kerala backwaters"
+
+[[generated]]
+id = "tT8177TrPEZ7gky7i9VZx"
+uri = "file://artifacts/india-travel/public/images/jaipur.png"
+type = "image"
+title = "Jaipur royal palace"
+
+[[generated]]
+id = "MbH_3UWLP1L7zm6aRF9md"
+uri = "file://artifacts/india-travel/public/images/shimla.png"
+type = "image"
+title = "Shimla hill station"
+
+[[generated]]
+id = "VChsX_Ls4M2y6YAjdGx5L"
+uri = "file://artifacts/india-travel/public/images/varanasi.png"
+type = "image"
+title = "Varanasi ancient ghats"
+
+[[generated]]
+id = "qfvWF_yRE3Xb7eN79x_AV"
+uri = "file://artifacts/india-travel/public/images/rishikesh.png"
+type = "image"
+title = "Rishikesh river adventure"
+
+[[generated]]
+id = "sINSvWf0PFTMqSLpJdaJn"
+uri = "file://artifacts/india-travel/public/images/andaman.png"
+type = "image"
+title = "Andaman crystal waters"
+
+[[generated]]
+id = "iAFpqPBMOCDwVu4WMq0uU"
+uri = "file://artifacts/india-travel/public/images/coorg.png"
+type = "image"
+title = "Coorg coffee plantations"

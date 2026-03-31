@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AI India Travel Recommender"
+version = "1.0.0"
+id = "artifacts/india-travel"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22268
+
+[services.development]
+run = "pnpm --filter @workspace/india-travel run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/india-travel", "run", "build" ]
+publicDir = "artifacts/india-travel/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22268"
+BASE_PATH = "/"
