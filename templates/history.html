@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% block title %}Travel History – Incredible India AI{% endblock %}
+
+{% block content %}
+<div class="pt-5 pb-5 min-vh-100 bg-background">
+  <div class="container px-4 mt-4" style="max-width:1000px">
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
+      <div>
+        <h1 class="fw-bold mb-1">My Travel History</h1>
+        <p class="text-muted small mb-0">Log past trips to improve your AI recommendations.</p>
+      </div>
+      <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#logTripModal">
+        <i class="bi bi-plus-lg me-2"></i>Log a Trip
+      </button>
+    </div>
+
+    <!-- Inferred Preferences Panel -->
+    {% if prefs.inferred_prefs.preferred_types or prefs.inferred_prefs.avoided_types
+       or prefs.inferred_prefs.preferred_climates or prefs.inferred_prefs.avoided_climates %}
+    <div class="glass rounded-4 p-4 mb-5 border-subtle">
+      <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+        <i class="bi bi-cpu-fill text-primary"></i> What the AI learned from your history
+      </h6>
+      <div class="row g-3">
+        {% if prefs.inferred_prefs.preferred_types %}
+        <div class="col-sm-6">
+          <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-arrow-up-circle-fill text-success mt-1"></i>
+            <div>
+              <div class="small fw-semibold text-white">Boosted Types</div>
+              <div class="text-muted small">{{ prefs.inferred_prefs.preferred_types | join(", ") }}</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% if prefs.inferred_prefs.avoided_types %}
+        <div class="col-sm-6">
+          <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-arrow-down-circle-fill text-danger mt-1"></i>
+            <div>
+              <div class="small fw-semibold text-white">Penalised Types</div>
+              <div class="text-muted small">{{ prefs.inferred_prefs.avoided_types | join(", ") }}</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% if prefs.inferred_prefs.preferred_climates %}
+        <div class="col-sm-6">
+          <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-sun-fill text-warning mt-1"></i>
+            <div>
+              <div class="small fw-semibold text-white">Preferred Climates</div>
+              <div class="text-muted small">{{ prefs.inferred_prefs.preferred_climates | join(", ") }}</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% if prefs.inferred_prefs.avoided_climates %}
+        <div class="col-sm-6">
+          <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-cloud-rain-fill text-info mt-1"></i>
+            <div>
+              <div class="small fw-semibold text-white">Avoided Climates</div>
+              <div class="text-muted small">{{ prefs.inferred_prefs.avoided_climates | join(", ") }}</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Revisit toggle -->
+    {% if prefs.visited_ids %}
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <span class="text-muted small">Recommendations exclude {{ prefs.visited_ids | length }} visited destination(s).</span>
+      <a href="/recommend?revisit=1" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+        <i class="bi bi-arrow-repeat me-1"></i>Show Revisit Suggestions
+      </a>
+    </div>
+    {% endif %}
+
+    <!-- Trip list -->
+    {% if trips %}
+    <div class="d-flex flex-column gap-3" id="tripList">
+      {% for trip in trips %}
+      <div class="glass rounded-4 p-4 border-subtle d-flex flex-wrap align-items-start gap-3" id="trip-{{ trip.id }}">
+
+        <!-- Dest image placeholder / type badge -->
+        <div class="flex-shrink-0">
+          <div class="hist-type-icon type-badge-{{ trip.dest_type | lower }}">
+            <i class="bi bi-{% if trip.dest_type=='Beach' %}water{% elif trip.dest_type=='Adventure' %}compass{% elif trip.dest_type=='Nature' %}tree{% else %}building{% endif %}"></i>
+          </div>
+        </div>
+
+        <!-- Info -->
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap">
+            <div>
+              <h6 class="fw-bold text-white mb-0">{{ trip.dest_name or "Destination #" ~ trip.destination_id }}</h6>
+              <div class="d-flex flex-wrap gap-2 mt-1">
+                {% if trip.dest_type %}
+                <span class="badge type-badge-{{ trip.dest_type | lower }}">{{ trip.dest_type }}</span>
+                {% endif %}
+                {% if trip.dest_climate %}
+                <span class="badge bg-outline-muted">{{ trip.dest_climate }}</span>
+                {% endif %}
+                {% if trip.would_revisit %}
+                <span class="badge" style="background:rgba(34,197,94,.15);color:#4ADE80;border:1px solid rgba(34,197,94,.3)">
+                  <i class="bi bi-arrow-repeat me-1"></i>Would Revisit
+                </span>
+                {% endif %}
+              </div>
+            </div>
+            <!-- Star rating display -->
+            {% if trip.rating %}
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              {% for i in range(1, 6) %}
+              <i class="bi bi-star{% if i <= trip.rating | int %}-fill text-warning{% else %} text-white-50{% endif %}" style="font-size:.8rem"></i>
+              {% endfor %}
+              <span class="text-white small ms-1">{{ trip.rating }}</span>
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Dates + notes -->
+          <div class="d-flex flex-wrap gap-3 mt-2 text-muted small">
+            {% if trip.visit_date %}
+            <span><i class="bi bi-calendar3 me-1"></i>{{ trip.visit_date }}{% if trip.end_date %} → {{ trip.end_date }}{% endif %}</span>
+            {% endif %}
+            {% if trip.notes %}
+            <span class="text-white-50 fst-italic">"{{ trip.notes[:80] }}{% if trip.notes | length > 80 %}…{% endif %}"</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex gap-2 flex-shrink-0">
+          <button class="btn btn-sm glass rounded-3 px-2"
+                  onclick="editTrip({{ trip.id }}, {{ trip | tojson }})"
+                  title="Edit">
+            <i class="bi bi-pencil text-primary"></i>
+          </button>
+          <button class="btn btn-sm glass rounded-3 px-2"
+                  onclick="deleteTrip({{ trip.id }})"
+                  title="Delete">
+            <i class="bi bi-trash text-danger"></i>
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-map fs-1 d-block mb-3 opacity-25"></i>
+      <h5 class="text-white">No trips logged yet</h5>
+      <p class="small">Log your past trips to help the AI learn your preferences.</p>
+      <button class="btn btn-primary rounded-pill px-4 mt-2" data-bs-toggle="modal" data-bs-target="#logTripModal">
+        <i class="bi bi-plus-lg me-2"></i>Log Your First Trip
+      </button>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<!-- ── Log / Edit Trip Modal ──────────────────────────────────────────────── -->
+<div class="modal fade" id="logTripModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass border-subtle">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="modalTitle">Log a Trip</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 pb-4">
+        <input type="hidden" id="editTripId" value="" />
+
+        <div class="mb-3">
+          <label class="form-label text-white-50 small">Destination</label>
+          <select class="form-select" id="tripDest">
+            <option value="">Select destination…</option>
+            {% for d in all_destinations %}
+            <option value="{{ d.id }}">{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label text-white-50 small">Visit Date</label>
+            <input type="date" class="form-control" id="tripVisitDate" />
+          </div>
+          <div class="col-6">
+            <label class="form-label text-white-50 small">End Date</label>
+            <input type="date" class="form-control" id="tripEndDate" />
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label text-white-50 small">Your Rating</label>
+          <div class="d-flex gap-2" id="modalStars">
+            {% for i in range(1, 6) %}
+            <button type="button" class="modal-star" data-val="{{ i }}" onclick="setModalRating({{ i }})">
+              <i class="bi bi-star"></i>
+            </button>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="tripRating" value="" />
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label text-white-50 small">Notes</label>
+          <textarea class="form-control" id="tripNotes" rows="2" placeholder="How was it?"></textarea>
+        </div>
+
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" id="tripRevisit" checked />
+          <label class="form-check-label text-white-50 small" for="tripRevisit">Would visit again</label>
+        </div>
+
+        <div id="tripError" class="text-danger small mb-2" style="display:none"></div>
+
+        <button class="btn btn-primary w-100 rounded-3 fw-semibold" id="saveTripBtn" onclick="saveTrip()">
+          <i class="bi bi-check-lg me-2"></i>Save Trip
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const tripModal = new bootstrap.Modal(document.getElementById("logTripModal"));
+let editingId = null;
+
+function setModalRating(val) {
+  document.getElementById("tripRating").value = val;
+  document.querySelectorAll(".modal-star").forEach((s, i) => {
+    s.querySelector("i").className = i < val ? "bi bi-star-fill" : "bi bi-star";
+    s.classList.toggle("active", i < val);
+  });
+}
+
+function editTrip(id, trip) {
+  editingId = id;
+  document.getElementById("modalTitle").textContent = "Edit Trip";
+  document.getElementById("editTripId").value = id;
+  document.getElementById("tripDest").value       = trip.destination_id;
+  document.getElementById("tripVisitDate").value  = trip.visit_date || "";
+  document.getElementById("tripEndDate").value    = trip.end_date   || "";
+  document.getElementById("tripNotes").value      = trip.notes      || "";
+  document.getElementById("tripRevisit").checked  = trip.would_revisit;
+  if (trip.rating) setModalRating(Math.round(trip.rating));
+  tripModal.show();
+}
+
+document.getElementById("logTripModal").addEventListener("hidden.bs.modal", () => {
+  editingId = null;
+  document.getElementById("modalTitle").textContent = "Log a Trip";
+  document.getElementById("editTripId").value = "";
+  document.getElementById("tripDest").value = "";
+  document.getElementById("tripVisitDate").value = "";
+  document.getElementById("tripEndDate").value = "";
+  document.getElementById("tripRating").value = "";
+  document.getElementById("tripNotes").value = "";
+  document.getElementById("tripRevisit").checked = true;
+  document.querySelectorAll(".modal-star i").forEach(i => i.className = "bi bi-star");
+  document.getElementById("tripError").style.display = "none";
+});
+
+async function saveTrip() {
+  const btn     = document.getElementById("saveTripBtn");
+  const errEl   = document.getElementById("tripError");
+  const dest_id = document.getElementById("tripDest").value;
+  if (!dest_id) { errEl.textContent = "Please select a destination."; errEl.style.display = ""; return; }
+
+  const payload = {
+    destination_id: +dest_id,
+    visit_date:     document.getElementById("tripVisitDate").value,
+    end_date:       document.getElementById("tripEndDate").value,
+    rating:         document.getElementById("tripRating").value || null,
+    notes:          document.getElementById("tripNotes").value,
+    would_revisit:  document.getElementById("tripRevisit").checked,
+  };
+
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Saving…`;
+  errEl.style.display = "none";
+
+  try {
+    const url    = editingId ? `/api/history/${editingId}` : "/api/history";
+    const method = editingId ? "PUT" : "POST";
+    const res    = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.status === "ok") {
+      tripModal.hide();
+      location.reload();
+    } else {
+      errEl.textContent = data.error || "Failed to save.";
+      errEl.style.display = "";
+    }
+  } catch {
+    errEl.textContent = "Network error.";
+    errEl.style.display = "";
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="bi bi-check-lg me-2"></i>Save Trip`;
+  }
+}
+
+async function deleteTrip(id) {
+  if (!confirm("Delete this trip?")) return;
+  const res  = await fetch(`/api/history/${id}`, { method: "DELETE" });
+  const data = await res.json();
+  if (data.status === "ok") {
+    const el = document.getElementById(`trip-${id}`);
+    if (el) { el.style.opacity = "0"; el.style.transition = "opacity .3s"; setTimeout(() => el.remove(), 300); }
+  }
+}
+</script>
+{% endblock %}

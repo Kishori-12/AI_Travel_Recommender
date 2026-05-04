@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Results – Incredible India AI{% endblock %}
+
+{% block content %}
+<div class="pt-5 pb-5 min-vh-100 bg-background">
+  <div class="container px-4 mt-4">
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
+      <div>
+        <h1 class="fw-bold mb-2">Recommended Destinations</h1>
+        <p class="text-muted">
+          {% if fallback %}No exact match found. Showing closest results.
+          {% else %}Found <strong>{{ destinations|length }}</strong> destinations matching your preferences.{% endif %}
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn glass btn-sm px-3" data-bs-toggle="offcanvas" data-bs-target="#filterCanvas">
+          <i class="bi bi-sliders me-1"></i>Filters
+        </button>
+        <button class="btn glass btn-sm px-3" id="sortBtn" onclick="toggleSort()">
+          <i class="bi bi-arrow-down-up me-1"></i>Sort by Popularity
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Grid -->
+    <div class="row g-4" id="resultsGrid">
+      {% for dest in destinations %}
+      <div class="col-sm-6 col-xl-4 result-item"
+           data-popularity="{{ dest.popularity }}"
+           data-type="{{ dest.type }}"
+           data-budget="{{ dest.budget }}"
+           data-dest-id="{{ dest.id }}"
+           data-rec-position="{{ loop.index0 }}"
+           data-rec-source="results">
+        {# Gap #9: fallback cards get a dimmed border #}
+        <div class="dest-card rounded-4 overflow-hidden border h-100 d-flex flex-column
+                    {% if fallback %}border-subtle opacity-fallback{% else %}border-subtle{% endif %}">
+          <div class="position-relative" style="height:200px">
+            <img src="{{ dest.image }}" alt="{{ dest.name }}" class="w-100 h-100" style="object-fit:cover" />
+            <div class="dest-overlay"></div>
+            <div class="position-absolute top-0 end-0 m-3 glass rounded-2 px-2 py-1 d-flex align-items-center gap-1 small fw-medium">
+              <i class="bi bi-star-fill text-warning"></i> {{ dest.popularity }}
+            </div>
+            {# Gap #9: fallback label on card #}
+            {% if fallback %}
+            <div class="position-absolute top-0 start-0 m-3">
+              <span class="badge bg-secondary" style="font-size:.65rem">Closest Match</span>
+            </div>
+            {% endif %}
+            {% if dest.trend_clicks is defined and (dest.trend_clicks > 0 or dest.trend_wishlist > 0) %}
+            <div class="position-absolute bottom-0 end-0 m-2 d-flex flex-column gap-1 align-items-end">
+              {% if dest.trend_clicks > 0 %}
+              <span class="badge glass" style="font-size:.6rem">
+                <i class="bi bi-cursor-fill text-info me-1"></i>{{ dest.trend_clicks }}
+              </span>
+              {% endif %}
+              {% if dest.trend_wishlist > 0 %}
+              <span class="badge glass" style="font-size:.6rem">
+                <i class="bi bi-bookmark-fill text-warning me-1"></i>{{ dest.trend_wishlist }}
+              </span>
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="p-4 d-flex flex-column flex-grow-1">
+            <h5 class="fw-bold mb-2">{{ dest.name }}</h5>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="badge type-badge-{{ dest.type|lower }}">{{ dest.type }}</span>
+              <span class="badge bg-secondary">{{ dest.budget }} Budget</span>
+            </div>
+            <p class="text-muted small mb-4 flex-grow-1">{{ dest.speciality }}</p>
+            <div class="mt-auto">
+              <div class="d-flex justify-content-between small text-muted mb-1">
+                <span>Popularity Match</span>
+                <span>{{ ((dest.popularity / 5) * 100)|int }}%</span>
+              </div>
+              <div class="progress mb-4" style="height:5px">
+                <div class="progress-bar bg-primary" style="width:{{ ((dest.popularity/5)*100)|int }}%"></div>
+              </div>
+              <a href="/destination/{{ dest.id }}" class="btn btn-outline-primary w-100 rounded-3 fw-semibold">
+                View Details <i class="bi bi-geo-alt ms-1"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── Filter Offcanvas ───────────────────────────────────────────────────── -->
+<div class="offcanvas offcanvas-start glass" tabindex="-1" id="filterCanvas" style="max-width:280px">
+  <div class="offcanvas-header border-0">
+    <h5 class="offcanvas-title"><i class="bi bi-search me-2 text-primary"></i>Filter Results</h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+    <h6 class="text-muted text-uppercase small mb-3">Interest</h6>
+    {% for t in ['Beach','Adventure','Nature','Heritage'] %}
+    <div class="form-check mb-2">
+      <input class="form-check-input filter-check" type="checkbox" value="{{ t }}" id="ft{{ t }}"
+             data-filter="type" {% if interest == t %}checked{% endif %} />
+      <label class="form-check-label" for="ft{{ t }}">{{ t }}</label>
+    </div>
+    {% endfor %}
+    <hr class="border-subtle my-4" />
+    <h6 class="text-muted text-uppercase small mb-3">Budget</h6>
+    {% for b in ['Low','Medium','High'] %}
+    <div class="form-check mb-2">
+      <input class="form-check-input filter-check" type="checkbox" value="{{ b }}" id="fb{{ b }}"
+             data-filter="budget" {% if budget == b %}checked{% endif %} />
+      <label class="form-check-label" for="fb{{ b }}">{{ b }}</label>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ── Destination Detail Modal (shared) ─────────────────────────────────── -->
+<div class="modal fade" id="destModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content glass border-subtle">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="modalTitle"></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <img id="modalImg" src="" alt="" class="w-100" style="height:280px;object-fit:cover" />
+        <div class="p-4">
+          <div class="d-flex flex-wrap gap-2 mb-3" id="modalBadges"></div>
+          <p class="text-muted" id="modalDesc"></p>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-star-fill text-warning"></i>
+            <span id="modalRating" class="fw-semibold"></span>
+            <span class="text-muted small">/ 5.0 popularity</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-primary" id="modalProgress" role="progressbar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-primary rounded-pill px-4" id="modalFavBtn">
+          <i class="bi bi-heart me-2"></i>Add to Favorites
+        </button>
+        <a href="/recommend" class="btn btn-outline-primary rounded-pill px-4">Plan Trip</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Client-side filter ───────────────────────────────────────────────────────
+function applyFilters() {
+  const types   = [...document.querySelectorAll('[data-filter="type"]:checked')].map(c => c.value);
+  const budgets = [...document.querySelectorAll('[data-filter="budget"]:checked')].map(c => c.value);
+  document.querySelectorAll(".result-item").forEach(el => {
+    const tOk = !types.length   || types.includes(el.dataset.type);
+    const bOk = !budgets.length || budgets.includes(el.dataset.budget);
+    el.style.display = (tOk && bOk) ? "" : "none";
+  });
+}
+document.querySelectorAll(".filter-check").forEach(c => c.addEventListener("change", applyFilters));
+
+// ── Sort ─────────────────────────────────────────────────────────────────────
+let sortAsc = false;
+function toggleSort() {
+  sortAsc = !sortAsc;
+  const grid = document.getElementById("resultsGrid");
+  const items = [...grid.querySelectorAll(".result-item")];
+  items.sort((a, b) => sortAsc
+    ? +a.dataset.popularity - +b.dataset.popularity
+    : +b.dataset.popularity - +a.dataset.popularity
+  );
+  items.forEach(i => grid.appendChild(i));
+}
+
+// ── Modal ────────────────────────────────────────────────────────────────────
+const modal = new bootstrap.Modal(document.getElementById("destModal"));
+function openDestModal(id) {
+  fetch(`/api/destinations/${id}`)
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById("modalTitle").textContent  = d.name;
+      document.getElementById("modalImg").src            = d.image;
+      document.getElementById("modalDesc").textContent   = d.speciality;
+      document.getElementById("modalRating").textContent = d.popularity;
+      document.getElementById("modalProgress").style.width = `${(d.popularity/5)*100}%`;
+      const seasons = JSON.parse(d.season);
+      document.getElementById("modalBadges").innerHTML =
+        `<span class="badge type-badge-${d.type.toLowerCase()}">${d.type}</span>` +
+        `<span class="badge bg-secondary">${d.budget} Budget</span>` +
+        seasons.map(s => `<span class="badge bg-outline-muted">${s}</span>`).join("");
+      document.getElementById("modalFavBtn").onclick = () => toggleFav(id, null);
+      modal.show();
+    });
+}
+
+function toggleFav(id) {
+  fetch(`/api/favorites/${id}`, { method: "POST" })
+    .then(r => r.json())
+    .then(data => {
+      const toast = document.createElement("div");
+      toast.className = "toast-msg";
+      toast.textContent = data.status === "added" ? "❤️ Added to Favorites!" : "💔 Removed from Favorites";
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    });
+}
+</script>
+{% endblock %}

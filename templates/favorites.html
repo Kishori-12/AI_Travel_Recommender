@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Favorites – Incredible India AI{% endblock %}
+
+{% block content %}
+<div class="pt-5 pb-5 min-vh-100 bg-background">
+  <div class="container px-4 mt-4">
+    <div class="mb-5">
+      <h1 class="fw-bold mb-2"><i class="bi bi-heart-fill text-danger me-2"></i>My Favorites</h1>
+      <div class="divider-line mb-3"></div>
+      <p class="text-muted">Your saved travel destinations.</p>
+    </div>
+
+    {% if destinations %}
+    <div class="row g-4">
+      {% for dest in destinations %}
+      <div class="col-sm-6 col-lg-4">
+        <div class="dest-card rounded-4 overflow-hidden border border-subtle h-100 d-flex flex-column">
+          <div class="position-relative" style="height:200px">
+            <img src="{{ dest.image }}" alt="{{ dest.name }}" class="w-100 h-100" style="object-fit:cover" />
+            <div class="dest-overlay"></div>
+            <div class="position-absolute top-0 end-0 m-3 glass rounded-2 px-2 py-1 d-flex align-items-center gap-1 small fw-medium">
+              <i class="bi bi-star-fill text-warning"></i> {{ dest.popularity }}
+            </div>
+            <button class="fav-btn position-absolute top-0 start-0 m-3 btn btn-sm glass rounded-circle"
+                    onclick="removeFav({{ dest.id }}, this.closest('.col-sm-6'))"
+                    title="Remove from Favorites">
+              <i class="bi bi-heart-fill text-danger"></i>
+            </button>
+          </div>
+          <div class="p-4 flex-grow-1 d-flex flex-column">
+            <h5 class="fw-bold mb-2">{{ dest.name }}</h5>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="badge type-badge-{{ dest.type|lower }}">{{ dest.type }}</span>
+              <span class="badge bg-secondary">{{ dest.budget }} Budget</span>
+            </div>
+            <p class="text-muted small flex-grow-1">{{ dest.speciality }}</p>
+            <a href="/results?interest={{ dest.type }}" class="btn btn-outline-primary rounded-3 mt-3 w-100">
+              Find Similar <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+      <i class="bi bi-heart text-muted" style="font-size:4rem"></i>
+      <h4 class="mt-4 text-muted">No favorites yet</h4>
+      <p class="text-muted">Browse destinations and click the heart icon to save them here.</p>
+      <a href="/" class="btn btn-primary rounded-pill px-5 mt-2">Explore Destinations</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function removeFav(id, card) {
+  fetch(`/api/favorites/${id}`, { method: "POST" })
+    .then(r => r.json())
+    .then(() => {
+      card.style.transition = "opacity 0.4s";
+      card.style.opacity = "0";
+      setTimeout(() => card.remove(), 400);
+    });
+}
+</script>
+{% endblock %}

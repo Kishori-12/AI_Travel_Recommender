@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Insights – Incredible India AI{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="pt-5 pb-5 min-vh-100 bg-background">
+  <div class="container px-4 mt-4">
+    <div class="mb-5">
+      <h1 class="fw-bold mb-3">Travel Insights Dashboard</h1>
+      <div class="divider-line mb-3"></div>
+      <p class="text-muted fs-5">Data-driven analysis of Indian travel destinations.</p>
+    </div>
+
+    <div class="row g-4">
+      <!-- Chart 1: Type Distribution -->
+      <div class="col-lg-6">
+        <div class="glass rounded-4 p-4 h-100">
+          <h6 class="fw-semibold mb-4">Destination Types</h6>
+          <canvas id="typeChart" height="260"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Season Pie -->
+      <div class="col-lg-6">
+        <div class="glass rounded-4 p-4 h-100">
+          <h6 class="fw-semibold mb-4">Best Time to Visit</h6>
+          <canvas id="seasonChart" height="260"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 3: Popularity Rankings -->
+      <div class="col-12">
+        <div class="glass rounded-4 p-4">
+          <h6 class="fw-semibold mb-4">Popularity Rankings</h6>
+          <canvas id="popularityChart" height="120"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 4: Budget Distribution -->
+      <div class="col-lg-6">
+        <div class="glass rounded-4 p-4">
+          <h6 class="fw-semibold mb-4">Budget Distribution</h6>
+          <canvas id="budgetChart" height="260"></canvas>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="col-lg-6">
+        <div class="row g-3 h-100 align-content-start">
+          {% set stats = [
+            ('bi-geo-alt-fill','text-primary', destinations|length, 'Total Destinations'),
+            ('bi-star-fill','text-warning', '4.6', 'Avg. Popularity'),
+            ('bi-tree-fill','text-success', destinations|selectattr('type','eq','Nature')|list|length, 'Nature Spots'),
+            ('bi-building-fill','text-info', destinations|selectattr('type','eq','Heritage')|list|length, 'Heritage Sites')
+          ] %}
+          {% for icon, color, val, label in stats %}
+          <div class="col-6">
+            <div class="glass rounded-4 p-4 text-center">
+              <i class="bi {{ icon }} {{ color }} fs-2 mb-2 d-block"></i>
+              <div class="fw-bold fs-3">{{ val }}</div>
+              <div class="text-muted small">{{ label }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const destinations = {{ destinations | tojson }};
+
+const chartDefaults = {
+  color: "#94A3B8",
+  plugins: { legend: { labels: { color: "#94A3B8" } } },
+  scales: {
+    x: { ticks: { color: "#94A3B8" }, grid: { color: "#1E293B" } },
+    y: { ticks: { color: "#94A3B8" }, grid: { color: "#1E293B" } }
+  }
+};
+
+// 1. Type Distribution
+const typeCounts = {};
+destinations.forEach(d => typeCounts[d.type] = (typeCounts[d.type] || 0) + 1);
+new Chart(document.getElementById("typeChart"), {
+  type: "bar",
+  data: {
+    labels: Object.keys(typeCounts),
+    datasets: [{ data: Object.values(typeCounts), backgroundColor: ["#0EA5E9","#15803D","#D97706","#16A34A"], borderRadius: 6 }]
+  },
+  options: { ...chartDefaults, plugins: { legend: { display: false } } }
+});
+
+// 2. Season Pie
+const seasonCounts = {};
+destinations.forEach(d => JSON.parse(d.season).forEach(s => seasonCounts[s] = (seasonCounts[s] || 0) + 1));
+new Chart(document.getElementById("seasonChart"), {
+  type: "doughnut",
+  data: {
+    labels: Object.keys(seasonCounts),
+    datasets: [{ data: Object.values(seasonCounts), backgroundColor: ["#F59E0B","#3B82F6","#8B5CF6","#10B981"], borderWidth: 0 }]
+  },
+  options: { plugins: { legend: { labels: { color: "#94A3B8" } } } }
+});
+
+// 3. Popularity Rankings
+const sorted = [...destinations].sort((a,b) => b.popularity - a.popularity);
+new Chart(document.getElementById("popularityChart"), {
+  type: "bar",
+  data: {
+    labels: sorted.map(d => d.name),
+    datasets: [{ data: sorted.map(d => d.popularity), backgroundColor: "#F59E0B", borderRadius: 4 }]
+  },
+  options: {
+    ...chartDefaults,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: "#94A3B8", maxRotation: 45 }, grid: { color: "#1E293B" } },
+      y: { min: 4, max: 5, ticks: { color: "#94A3B8" }, grid: { color: "#1E293B" } }
+    }
+  }
+});
+
+// 4. Budget Distribution
+const budgetCounts = {};
+destinations.forEach(d => budgetCounts[d.budget] = (budgetCounts[d.budget] || 0) + 1);
+new Chart(document.getElementById("budgetChart"), {
+  type: "pie",
+  data: {
+    labels: Object.keys(budgetCounts),
+    datasets: [{ data: Object.values(budgetCounts), backgroundColor: ["#10B981","#3B82F6","#8B5CF6"], borderWidth: 0 }]
+  },
+  options: { plugins: { legend: { labels: { color: "#94A3B8" } } } }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,498 @@
+{% extends "base.html" %}
+{% block title %}Setup Your Travel Profile – Incredible India AI{% endblock %}
+
+{% block content %}
+<div class="ob-page">
+  <div class="ob-overlay"></div>
+
+  <div class="container position-relative z-2 py-5" style="max-width:780px">
+
+    <!-- Header -->
+    <div class="text-center mb-5 pt-4">
+      <span class="ob-pill mb-3 d-inline-block">
+        <i class="bi bi-person-lines-fill me-1"></i> One-time Setup
+      </span>
+      <h1 class="fw-bold text-white mb-2">Tell Us About Your Travel Style</h1>
+      <p class="text-white-50">Answer 6 quick questions so we can personalise every recommendation for you.</p>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="ob-progress-wrap mb-5">
+      <div class="ob-progress-track">
+        <div class="ob-progress-fill" id="progressFill" style="width:16.6%"></div>
+      </div>
+      <div class="ob-step-dots">
+        {% for i in range(1,7) %}
+        <div class="ob-dot {% if i == 1 %}active{% endif %}" id="dot{{ i }}">{{ i }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Steps container -->
+    <div id="stepsContainer">
+
+      <!-- ── Step 1: Travel Style ─────────────────────────────────────────── -->
+      <div class="ob-step active" id="step1">
+        <div class="ob-card">
+          <div class="ob-step-header">
+            <div class="ob-step-icon"><i class="bi bi-compass-fill"></i></div>
+            <div>
+              <h4 class="fw-bold text-white mb-1">What's your travel style?</h4>
+              <p class="text-white-50 small mb-0">Choose the vibe that best describes you.</p>
+            </div>
+          </div>
+          <div class="row g-3 mt-2">
+            {% for val, icon, label, desc in [
+              ('adventure',  'bi-lightning-charge-fill', 'Adventure',   'Trekking, rafting, extreme sports'),
+              ('relaxation', 'bi-sunset-fill',           'Relaxation',  'Beaches, spas, peaceful retreats'),
+              ('cultural',   'bi-building-fill',         'Cultural',    'History, temples, local cuisine'),
+              ('luxury',     'bi-gem',                   'Luxury',      'Premium stays, fine dining'),
+              ('budget',     'bi-piggy-bank-fill',       'Budget',      'Backpacking, hostels, local food')
+            ] %}
+            <div class="col-sm-6">
+              <input type="radio" class="btn-check" name="travel_style" id="ts_{{ val }}" value="{{ val }}" />
+              <label class="ob-option w-100" for="ts_{{ val }}">
+                <i class="bi {{ icon }} ob-option-icon"></i>
+                <div>
+                  <div class="fw-semibold text-white">{{ label }}</div>
+                  <div class="text-white-50 small">{{ desc }}</div>
+                </div>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="ob-nav">
+          <div></div>
+          <button class="btn btn-primary rounded-pill px-5 py-2 fw-semibold ob-next" data-step="1">
+            Next <i class="bi bi-arrow-right ms-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Step 2: Companions ──────────────────────────────────────────── -->
+      <div class="ob-step" id="step2">
+        <div class="ob-card">
+          <div class="ob-step-header">
+            <div class="ob-step-icon"><i class="bi bi-people-fill"></i></div>
+            <div>
+              <h4 class="fw-bold text-white mb-1">Who do you travel with?</h4>
+              <p class="text-white-50 small mb-0">This helps us suggest the right type of experiences.</p>
+            </div>
+          </div>
+          <div class="row g-3 mt-2">
+            {% for val, icon, label, desc in [
+              ('solo',   'bi-person-fill',        'Solo',            'Just me, myself and I'),
+              ('couple', 'bi-heart-fill',         'Couple',          'Romantic getaways for two'),
+              ('family', 'bi-house-heart-fill',   'Family with Kids','Kid-friendly destinations'),
+              ('group',  'bi-people-fill',        'Group',           'Friends or large groups')
+            ] %}
+            <div class="col-sm-6">
+              <input type="radio" class="btn-check" name="companions" id="cp_{{ val }}" value="{{ val }}" />
+              <label class="ob-option w-100" for="cp_{{ val }}">
+                <i class="bi {{ icon }} ob-option-icon"></i>
+                <div>
+                  <div class="fw-semibold text-white">{{ label }}</div>
+                  <div class="text-white-50 small">{{ desc }}</div>
+                </div>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="ob-nav">
+          <button class="btn btn-outline-primary rounded-pill px-4 py-2 ob-back" data-step="2">
+            <i class="bi bi-arrow-left me-2"></i>Back
+          </button>
+          <button class="btn btn-primary rounded-pill px-5 py-2 fw-semibold ob-next" data-step="2">
+            Next <i class="bi bi-arrow-right ms-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Step 3: Budget ─────────────────────────────────────────────── -->
+      <div class="ob-step" id="step3">
+        <div class="ob-card">
+          <div class="ob-step-header">
+            <div class="ob-step-icon"><i class="bi bi-wallet2"></i></div>
+            <div>
+              <h4 class="fw-bold text-white mb-1">What's your daily budget?</h4>
+              <p class="text-white-50 small mb-0">Per person per day in Indian Rupees (₹).</p>
+            </div>
+          </div>
+          <div class="mt-4 px-2">
+            <div class="d-flex justify-content-between text-white-50 small mb-2">
+              <span>₹<span id="budgetMinLabel">500</span></span>
+              <span>₹<span id="budgetMaxLabel">10,000</span></span>
+            </div>
+            <!-- Range slider for min -->
+            <label class="ob-range-label">Minimum (₹<span id="minVal">500</span>/day)</label>
+            <input type="range" class="ob-range" id="budgetMin" name="budget_min"
+                   min="500" max="20000" step="500" value="500"
+                   oninput="updateBudget()" />
+            <!-- Range slider for max -->
+            <label class="ob-range-label mt-3">Maximum (₹<span id="maxVal">5,000</span>/day)</label>
+            <input type="range" class="ob-range" id="budgetMax" name="budget_max"
+                   min="500" max="20000" step="500" value="5000"
+                   oninput="updateBudget()" />
+            <!-- Visual budget tier -->
+            <div class="row g-2 mt-4">
+              {% for label, color, range_text in [
+                ('Budget-Friendly', 'clr-success', '₹500 – ₹2,000'),
+                ('Comfortable',     'clr-info',    '₹2,000 – ₹5,000'),
+                ('Luxury',          'clr-warning', '₹5,000+')
+              ] %}
+              <div class="col-4">
+                <div class="ob-budget-tier" id="tier{{ loop.index }}">
+                  <div class="ob-tier-dot {{ color }}"></div>
+                  <div class="fw-medium small text-white">{{ label }}</div>
+                  <div class="text-white-50" style="font-size:.7rem">{{ range_text }}</div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="ob-nav">
+          <button class="btn btn-outline-primary rounded-pill px-4 py-2 ob-back" data-step="3">
+            <i class="bi bi-arrow-left me-2"></i>Back
+          </button>
+          <button class="btn btn-primary rounded-pill px-5 py-2 fw-semibold ob-next" data-step="3">
+            Next <i class="bi bi-arrow-right ms-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Step 4: Climate ────────────────────────────────────────────── -->
+      <div class="ob-step" id="step4">
+        <div class="ob-card">
+          <div class="ob-step-header">
+            <div class="ob-step-icon"><i class="bi bi-thermometer-sun"></i></div>
+            <div>
+              <h4 class="fw-bold text-white mb-1">Preferred climate?</h4>
+              <p class="text-white-50 small mb-0">What weather makes you happiest on a trip?</p>
+            </div>
+          </div>
+          <div class="row g-3 mt-2">
+            {% for val, icon, label, desc in [
+              ('tropical',   'bi-sun-fill',        'Tropical',   'Hot, humid, lush greenery'),
+              ('cold',       'bi-snow',            'Cold',       'Mountains, snow, crisp air'),
+              ('desert',     'bi-brightness-high', 'Desert',     'Dry heat, vast landscapes'),
+              ('temperate',  'bi-cloud-sun-fill',  'Temperate',  'Mild, pleasant all year')
+            ] %}
+            <div class="col-sm-6">
+              <input type="radio" class="btn-check" name="climate" id="cl_{{ val }}" value="{{ val }}" />
+              <label class="ob-option w-100" for="cl_{{ val }}">
+                <i class="bi {{ icon }} ob-option-icon"></i>
+                <div>
+                  <div class="fw-semibold text-white">{{ label }}</div>
+                  <div class="text-white-50 small">{{ desc }}</div>
+                </div>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="ob-nav">
+          <button class="btn btn-outline-primary rounded-pill px-4 py-2 ob-back" data-step="4">
+            <i class="bi bi-arrow-left me-2"></i>Back
+          </button>
+          <button class="btn btn-primary rounded-pill px-5 py-2 fw-semibold ob-next" data-step="4">
+            Next <i class="bi bi-arrow-right ms-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Step 5: Dietary & Mobility ────────────────────────────────── -->
+      <div class="ob-step" id="step5">
+        <div class="ob-card">
+          <div class="ob-step-header">
+            <div class="ob-step-icon"><i class="bi bi-heart-pulse-fill"></i></div>
+            <div>
+              <h4 class="fw-bold text-white mb-1">Any special requirements?</h4>
+              <p class="text-white-50 small mb-0">We'll filter out destinations that don't suit your needs.</p>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <label class="ob-section-label">Dietary Restrictions</label>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              {% for val, label in [('none','No Restrictions'),('vegetarian','Vegetarian'),('vegan','Vegan'),('halal','Halal'),('gluten_free','Gluten-Free')] %}
+              <input type="checkbox" class="btn-check" name="dietary" id="dt_{{ val }}" value="{{ val }}"
+                     {% if val == 'none' %}checked{% endif %} />
+              <label class="ob-tag" for="dt_{{ val }}">{{ label }}</label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <label class="ob-section-label">Mobility Requirements</label>
+            <div class="row g-3 mt-1">
+              {% for val, icon, label, desc in [
+                ('full',        'bi-person-walking',      'Full Mobility',   'No restrictions'),
+                ('limited',     'bi-person-cane',         'Limited Mobility','Prefer flat terrain'),
+                ('wheelchair',  'bi-wheelchair',          'Wheelchair',      'Need accessible routes')
+              ] %}
+              <div class="col-sm-4">
+                <input type="radio" class="btn-check" name="mobility" id="mb_{{ val }}" value="{{ val }}"
+                       {% if val == 'full' %}checked{% endif %} />
+                <label class="ob-option ob-option-sm w-100 text-center flex-column" for="mb_{{ val }}">
+                  <i class="bi {{ icon }} ob-option-icon mb-1"></i>
+                  <div class="fw-semibold small text-white">{{ label }}</div>
+                  <div class="text-white-50" style="font-size:.7rem">{{ desc }}</div>
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="ob-nav">
+          <button class="btn btn-outline-primary rounded-pill px-4 py-2 ob-back" data-step="5">
+            <i class="bi bi-arrow-left me-2"></i>Back
+          </button>
+          <button class="btn btn-primary rounded-pill px-5 py-2 fw-semibold ob-next" data-step="5">
+            Next <i class="bi bi-arrow-right ms-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Step 6: Trip Duration ──────────────────────────────────────── -->
+      <div class="ob-step" id="step6">
+        <div class="ob-card">
+          <div class="ob-step-header">
+            <div class="ob-step-icon"><i class="bi bi-calendar-week-fill"></i></div>
+            <div>
+              <h4 class="fw-bold text-white mb-1">How long do you usually travel?</h4>
+              <p class="text-white-50 small mb-0">Your typical trip length helps us plan the right itinerary.</p>
+            </div>
+          </div>
+          <div class="row g-3 mt-2">
+            {% for val, icon, label, desc in [
+              ('weekend',    'bi-calendar2-day-fill',  'Weekend Getaway', '2–3 days'),
+              ('week',       'bi-calendar2-week-fill', 'One Week',        '5–7 days'),
+              ('two_weeks',  'bi-calendar2-fill',      'Two Weeks',       '10–14 days'),
+              ('month_plus', 'bi-calendar2-range-fill','Month or More',   '30+ days')
+            ] %}
+            <div class="col-sm-6">
+              <input type="radio" class="btn-check" name="trip_duration" id="td_{{ val }}" value="{{ val }}" />
+              <label class="ob-option w-100" for="td_{{ val }}">
+                <i class="bi {{ icon }} ob-option-icon"></i>
+                <div>
+                  <div class="fw-semibold text-white">{{ label }}</div>
+                  <div class="text-white-50 small">{{ desc }}</div>
+                </div>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Summary preview -->
+        <div class="ob-summary glass rounded-4 p-4 mt-4" id="summaryBox" style="display:none">
+          <h6 class="fw-bold text-white mb-3"><i class="bi bi-check-circle-fill text-primary me-2"></i>Your Travel Profile</h6>
+          <div class="row g-2" id="summaryContent"></div>
+        </div>
+
+        <div class="ob-nav mt-3">
+          <button class="btn btn-outline-primary rounded-pill px-4 py-2 ob-back" data-step="6">
+            <i class="bi bi-arrow-left me-2"></i>Back
+          </button>
+          <button class="btn btn-primary rounded-pill px-5 py-3 fw-bold fs-5" id="submitBtn"
+                  onclick="submitOnboarding()">
+            <i class="bi bi-stars me-2"></i>Start Exploring!
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /stepsContainer -->
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentStep = 1;
+const totalSteps = 6;
+
+// ── Step navigation ──────────────────────────────────────────────────────────
+function goToStep(n) {
+  document.getElementById(`step${currentStep}`).classList.remove("active");
+  document.getElementById(`dot${currentStep}`).classList.remove("active");
+  document.getElementById(`dot${currentStep}`).classList.add("done");
+
+  currentStep = n;
+  const stepEl = document.getElementById(`step${currentStep}`);
+  stepEl.classList.add("active");
+  document.getElementById(`dot${currentStep}`).classList.remove("done");
+  document.getElementById(`dot${currentStep}`).classList.add("active");
+
+  // Progress bar
+  document.getElementById("progressFill").style.width =
+    `${(currentStep / totalSteps) * 100}%`;
+
+  // Show summary on last step
+  if (currentStep === 6) buildSummary();
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ── Next button validation ───────────────────────────────────────────────────
+document.querySelectorAll(".ob-next").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const step = +btn.dataset.step;
+    if (!validateStep(step)) return;
+    goToStep(step + 1);
+  });
+});
+
+document.querySelectorAll(".ob-back").forEach(btn => {
+  btn.addEventListener("click", () => {
+    goToStep(+btn.dataset.step - 1);
+  });
+});
+
+function validateStep(step) {
+  const required = {
+    1: "travel_style",
+    2: "companions",
+    4: "climate",
+    6: "trip_duration",
+  };
+  const field = required[step];
+  if (field) {
+    const checked = document.querySelector(`input[name="${field}"]:checked`);
+    if (!checked) {
+      showStepError(step, "Please select an option to continue.");
+      return false;
+    }
+  }
+  return true;
+}
+
+function showStepError(step, msg) {
+  const stepEl = document.getElementById(`step${step}`);
+  let err = stepEl.querySelector(".ob-error");
+  if (!err) {
+    err = document.createElement("div");
+    err.className = "ob-error";
+    stepEl.querySelector(".ob-nav").before(err);
+  }
+  err.textContent = msg;
+  setTimeout(() => err.remove(), 3000);
+}
+
+// ── Budget sliders ───────────────────────────────────────────────────────────
+function updateBudget() {
+  const min = +document.getElementById("budgetMin").value;
+  const max = +document.getElementById("budgetMax").value;
+  if (min > max) document.getElementById("budgetMax").value = min;
+  document.getElementById("minVal").textContent = (+document.getElementById("budgetMin").value).toLocaleString("en-IN");
+  document.getElementById("maxVal").textContent = (+document.getElementById("budgetMax").value).toLocaleString("en-IN");
+
+  // Highlight active tier
+  const mid = (min + max) / 2;
+  document.getElementById("tier1").classList.toggle("active", mid <= 2000);
+  document.getElementById("tier2").classList.toggle("active", mid > 2000 && mid <= 5000);
+  document.getElementById("tier3").classList.toggle("active", mid > 5000);
+}
+updateBudget();
+
+// Dietary "none" toggle: uncheck others when none selected
+document.getElementById("dt_none").addEventListener("change", function() {
+  if (this.checked) {
+    document.querySelectorAll("input[name='dietary']").forEach(cb => {
+      if (cb !== this) cb.checked = false;
+    });
+  }
+});
+document.querySelectorAll("input[name='dietary']:not(#dt_none)").forEach(cb => {
+  cb.addEventListener("change", function() {
+    if (this.checked) document.getElementById("dt_none").checked = false;
+  });
+});
+
+// ── Summary builder ──────────────────────────────────────────────────────────
+const labels = {
+  travel_style:  { adventure:"Adventure", relaxation:"Relaxation", cultural:"Cultural", luxury:"Luxury", budget:"Budget" },
+  companions:    { solo:"Solo", couple:"Couple", family:"Family", group:"Group" },
+  climate:       { tropical:"Tropical", cold:"Cold", desert:"Desert", temperate:"Temperate" },
+  trip_duration: { weekend:"Weekend", week:"1 Week", two_weeks:"2 Weeks", month_plus:"Month+" },
+};
+
+function buildSummary() {
+  const box = document.getElementById("summaryBox");
+  const content = document.getElementById("summaryContent");
+  const get = name => document.querySelector(`input[name="${name}"]:checked`)?.value;
+  const dietary = [...document.querySelectorAll("input[name='dietary']:checked")].map(c => c.value).join(", ");
+
+  const items = [
+    ["bi-compass",       "Style",    labels.travel_style[get("travel_style")] || "—"],
+    ["bi-people",        "With",     labels.companions[get("companions")] || "—"],
+    ["bi-wallet2",       "Budget",   `₹${(+document.getElementById("budgetMin").value).toLocaleString("en-IN")} – ₹${(+document.getElementById("budgetMax").value).toLocaleString("en-IN")}/day`],
+    ["bi-thermometer",   "Climate",  labels.climate[get("climate")] || "—"],
+    ["bi-egg-fried",     "Dietary",  dietary || "None"],
+    ["bi-person-walking","Mobility", get("mobility") || "Full"],
+    ["bi-calendar2",     "Duration", labels.trip_duration[get("trip_duration")] || "—"],
+  ];
+
+  content.innerHTML = items.map(([icon, label, val]) => `
+    <div class="col-6 col-md-4">
+      <div class="ob-summary-item">
+        <i class="bi ${icon} text-primary me-2"></i>
+        <div>
+          <div class="text-muted" style="font-size:.7rem">${label}</div>
+          <div class="fw-semibold text-white small">${val}</div>
+        </div>
+      </div>
+    </div>
+  `).join("");
+  box.style.display = "";
+}
+
+// ── Submit ───────────────────────────────────────────────────────────────────
+async function submitOnboarding() {
+  if (!validateStep(6)) return;
+
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Saving…`;
+
+  const dietary = [...document.querySelectorAll("input[name='dietary']:checked")].map(c => c.value);
+
+  const payload = {
+    travel_style:  document.querySelector("input[name='travel_style']:checked")?.value,
+    companions:    document.querySelector("input[name='companions']:checked")?.value,
+    budget_min:    +document.getElementById("budgetMin").value,
+    budget_max:    +document.getElementById("budgetMax").value,
+    climate:       document.querySelector("input[name='climate']:checked")?.value,
+    dietary:       dietary,
+    mobility:      document.querySelector("input[name='mobility']:checked")?.value || "full",
+    trip_duration: document.querySelector("input[name='trip_duration']:checked")?.value,
+  };
+
+  try {
+    const res  = await fetch("/api/onboarding", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (data.status === "ok") {
+      // Show success animation then redirect
+      btn.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i>Profile Saved!`;
+      btn.classList.replace("btn-primary", "btn-success");
+      setTimeout(() => window.location.href = "/dashboard", 1200);
+    } else {
+      showStepError(6, data.error || "Something went wrong.");
+      btn.disabled = false;
+      btn.innerHTML = `<i class="bi bi-stars me-2"></i>Start Exploring!`;
+    }
+  } catch {
+    showStepError(6, "Network error. Please try again.");
+    btn.disabled = false;
+    btn.innerHTML = `<i class="bi bi-stars me-2"></i>Start Exploring!`;
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Login – Incredible India AI{% endblock %}
+
+{% block content %}
+<div class="auth-bg min-vh-100 d-flex align-items-center justify-content-center py-5">
+  <div class="auth-overlay"></div>
+
+  <div class="position-relative z-2 w-100 px-3" style="max-width:460px">
+
+    <!-- Logo -->
+    <div class="text-center mb-4">
+      <a href="/" class="d-inline-flex align-items-center gap-2 text-decoration-none mb-3">
+        <i class="bi bi-airplane-fill text-primary fs-3"></i>
+        <span class="fw-bold fs-5">Incredible<span class="text-primary">India</span> AI</span>
+      </a>
+      <h2 class="fw-bold text-white mb-1">Welcome back</h2>
+      <p class="text-white-50 small">Sign in to continue your journey</p>
+    </div>
+
+    <!-- Card -->
+    <div class="glass rounded-4 p-4 p-md-5 shadow-lg">
+
+      <!-- Error banner -->
+      <div id="errorBanner" class="alert alert-danger glass border-subtle d-none mb-4" role="alert">
+        <i class="bi bi-exclamation-circle-fill text-danger me-2"></i>
+        <span id="errorMsg"></span>
+      </div>
+
+      <!-- Google Sign-In -->
+      <button type="button" class="btn-google mb-4" id="googleBtn">
+        <svg width="20" height="20" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <!-- Divider -->
+      <div class="auth-divider">or sign in with email</div>
+
+      <form id="loginForm" novalidate>
+
+        <!-- Email -->
+        <div class="mb-4">
+          <label class="form-label text-white-50 small fw-medium" for="email">Email Address</label>
+          <div class="input-group auth-input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input type="email" id="email" class="form-control"
+                   placeholder="you@example.com" autocomplete="email" required />
+          </div>
+          <div class="invalid-feedback d-block" id="emailErr"></div>
+        </div>
+
+        <!-- Password -->
+        <div class="mb-4">
+          <label class="form-label text-white-50 small fw-medium" for="password">Password</label>
+          <div class="input-group auth-input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" id="password" class="form-control"
+                   placeholder="Enter your password" autocomplete="current-password" required />
+            <button type="button" class="input-group-text toggle-pw" data-target="password">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          <div class="invalid-feedback d-block" id="passwordErr"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 fw-bold mt-2" id="submitBtn">
+          Sign In <i class="bi bi-arrow-right ms-2"></i>
+        </button>
+      </form>
+
+      <p class="text-center text-muted small mt-4 mb-0">
+        Don't have an account?
+        <a href="/register" class="text-primary fw-medium text-decoration-none">Create one</a>
+      </p>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module">
+import { firebaseLogin, firebaseGoogleSignIn } from "/static/js/firebase.js";
+
+// Toggle password visibility
+document.querySelectorAll(".toggle-pw").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const inp  = document.getElementById(btn.dataset.target);
+    const icon = btn.querySelector("i");
+    inp.type   = inp.type === "password" ? "text" : "password";
+    icon.className = inp.type === "password" ? "bi bi-eye" : "bi bi-eye-slash";
+  });
+});
+
+// Google Sign-In
+document.getElementById("googleBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("googleBtn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Connecting…`;
+  try {
+    const data = await firebaseGoogleSignIn();
+    if (data.status === "ok") {
+      window.location.href = data.needs_onboarding ? "/onboarding" : "/dashboard";
+    } else {
+      showError(data.error || "Google sign-in failed.");
+    }
+  } catch (err) {
+    showError(err.message || "Google sign-in failed.");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+             Continue with Google`;
+  }
+});
+
+document.getElementById("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email    = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const btn      = document.getElementById("submitBtn");
+
+  document.getElementById("emailErr").textContent    = "";
+  document.getElementById("passwordErr").textContent = "";
+  document.getElementById("errorBanner").classList.add("d-none");
+
+  let valid = true;
+  if (!email || !email.includes("@")) {
+    document.getElementById("emailErr").textContent = "Enter a valid email address.";
+    valid = false;
+  }
+  if (!password) {
+    document.getElementById("passwordErr").textContent = "Password is required.";
+    valid = false;
+  }
+  if (!valid) return;
+
+  btn.disabled   = true;
+  btn.innerHTML  = `<span class="spinner-border spinner-border-sm me-2"></span>Signing in…`;
+
+  try {
+    const data = await firebaseLogin(email, password);
+    if (data.status === "ok") {
+      window.location.href = data.needs_onboarding ? "/onboarding" : "/dashboard";
+    } else {
+      showError(data.error || "Login failed.");
+    }
+  } catch (err) {
+    const msg = err.code === "auth/invalid-credential"
+      ? "Invalid email or password."
+      : err.message;
+    showError(msg);
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = `Sign In <i class="bi bi-arrow-right ms-2"></i>`;
+  }
+});
+
+function showError(msg) {
+  const banner = document.getElementById("errorBanner");
+  document.getElementById("errorMsg").textContent = msg;
+  banner.classList.remove("d-none");
+}
+</script>
+{% endblock %}

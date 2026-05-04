@@ -1,0 +1,509 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – Incredible India AI{% endblock %}
+
+{% block content %}
+<div class="db-root">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+  <aside class="db-sidebar" id="dbSidebar">
+    <!-- User card -->
+    <div class="db-user-card">
+      <div class="db-avatar">{{ user.name[0]|upper }}</div>
+      <div class="overflow-hidden">
+        <div class="fw-bold text-white text-truncate">{{ user.name }}</div>
+        <div class="text-muted small text-truncate">{{ user.email }}</div>
+      </div>
+    </div>
+
+    <!-- Nav links -->
+    <nav class="db-nav">
+      <a href="#overview"       class="db-nav-link active" data-section="overview">
+        <i class="bi bi-grid-1x2"></i><span>Overview</span>
+      </a>
+      <a href="#wishlist"       class="db-nav-link" data-section="wishlist">
+        <i class="bi bi-bookmark-heart"></i>
+        <span>Wishlist</span>
+        <span class="db-badge">{{ wishlist|length }}</span>
+      </a>
+      <a href="#recent"         class="db-nav-link" data-section="recent">
+        <i class="bi bi-clock-history"></i><span>Recent Searches</span>
+      </a>
+      <a href="#quick-recommend" class="db-nav-link" data-section="quick-recommend">
+        <i class="bi bi-stars"></i><span>Quick Recommend</span>
+      </a>
+      <hr class="db-divider" />
+      <a href="/results"  class="db-nav-link"><i class="bi bi-geo-alt"></i><span>All Destinations</span></a>
+      <a href="/insights" class="db-nav-link"><i class="bi bi-bar-chart"></i><span>Insights</span></a>
+      <a href="/logout"   class="db-nav-link db-nav-logout"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+    </nav>
+  </aside>
+
+  <!-- Sidebar toggle (mobile) -->
+  <button class="db-sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+    <i class="bi bi-layout-sidebar"></i>
+  </button>
+
+  <!-- ── Main ─────────────────────────────────────────────────────────────── -->
+  <main class="db-main">
+
+    <!-- ── SECTION: Overview ──────────────────────────────────────────────── -->
+    <section id="overview" class="db-section active">
+
+      <!-- Welcome banner -->
+      <div class="db-welcome-banner mb-4">
+        <div>
+          <p class="text-muted small text-uppercase ls-wide mb-1">Welcome back 👋</p>
+          <h2 class="fw-bold mb-1">{{ user.name }}</h2>
+          <p class="text-muted small mb-0">Here's what's happening with your travel plans.</p>
+        </div>
+        <a href="/recommend" class="btn btn-primary rounded-pill px-4 mt-3 mt-md-0">
+          <i class="bi bi-stars me-2"></i>Get Recommendations
+        </a>
+      </div>
+
+      <!-- Stats -->
+      <div class="row g-3 mb-4">
+        {% for icon, color, val, label, section in [
+          ('bi-bookmark-heart-fill', 'clr-primary', wishlist|length,         'Wishlist Items',    'wishlist'),
+          ('bi-clock-history',       'clr-info',    recent_searches|length,  'Recent Searches',   'recent'),
+          ('bi-geo-alt-fill',        'clr-warning', all_destinations|length, 'Destinations',      ''),
+          ('bi-star-fill',           'clr-success', '4.6',                   'Avg. Rating',       '')
+        ] %}
+        <div class="col-6 col-xl-3">
+          <div class="db-stat-card {% if section %}cursor-pointer{% endif %}"
+               {% if section %}onclick="switchSection('{{ section }}')"{% endif %}>
+            <div class="db-stat-icon {{ color }}">
+              <i class="bi {{ icon }}"></i>
+            </div>
+            <div>
+              <div class="db-stat-val">{{ val }}</div>
+              <div class="db-stat-label">{{ label }}</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- ── Collaborative: Users like you also visited ─────────────────── -->
+      {% if collab_picks %}
+      <div class="db-card mb-4">
+        <div class="db-card-header">
+          <h6 class="fw-bold mb-0 d-flex align-items-center flex-wrap gap-2">
+            <i class="bi bi-people-fill text-primary"></i>Users like you also visited
+            {% if ml_source == 'hybrid' %}
+            <span class="db-ml-badge"><i class="bi bi-cpu me-1"></i>Hybrid AI</span>
+            {% elif ml_source == 'content_cold_start' %}
+            <span class="db-ml-badge db-ml-badge-cold"><i class="bi bi-snow me-1"></i>Cold Start</span>
+            {% else %}
+            <span class="db-ml-badge db-ml-badge-pop"><i class="bi bi-fire me-1"></i>Trending</span>
+            {% endif %}
+          </h6>
+          <a href="/results" class="db-link">Explore all <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-3 p-3">
+          {% for dest in collab_picks %}
+          <div class="col-sm-6 col-xl-3">
+            <a href="/destination/{{ dest.id }}" class="text-decoration-none">
+              <div class="db-dest-card"
+                   data-dest-id="{{ dest.id }}"
+                   data-rec-position="{{ loop.index0 }}"
+                   data-rec-source="{{ dest.ml_source or 'hybrid' }}">
+                <img src="{{ dest.image }}" alt="{{ dest.name }}" />
+                <div class="db-dest-overlay"></div>
+                <div class="db-dest-body">
+                  <span class="badge type-badge-{{ dest.type|lower }} mb-1">{{ dest.type }}</span>
+                  <div class="fw-bold text-white small">{{ dest.name }}</div>
+                  <div class="d-flex align-items-center gap-1 mt-1">
+                    <i class="bi bi-star-fill text-warning" style="font-size:.65rem"></i>
+                    <span class="text-white-50" style="font-size:.75rem">{{ dest.popularity }}</span>
+                    <span class="text-white-50 ms-1" style="font-size:.65rem">· {{ dest.budget }}</span>
+                    {% if dest.search_boost is defined and dest.search_boost > 1.05 %}
+                    <span class="db-boost-dot" title="Boosted by your search history">↑</span>
+                    {% endif %}
+                  </div>
+                </div>
+                <!-- Why recommended tooltip trigger -->
+                <button class="db-why-btn" data-dest="{{ dest.id }}"
+                        onclick="event.preventDefault(); event.stopPropagation(); showWhyTooltip({{ dest.id }}, this)"
+                        title="Why recommended?">
+                  <i class="bi bi-lightbulb"></i>
+                </button>
+                <button class="db-wish-btn {% if dest.id in wishlist_ids %}active{% endif %}"
+                        onclick="event.stopPropagation(); toggleWishlist({{ dest.id }}, this)"
+                        title="Save to Wishlist">
+                  <i class="bi bi-bookmark{% if dest.id in wishlist_ids %}-fill{% endif %}"></i>
+                </button>
+              </div>
+            </a>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Top picks grid -->
+      <div class="db-card mb-4">
+        <div class="db-card-header">
+          <h6 class="fw-bold mb-0">Top Picks For You</h6>
+          <a href="/results" class="db-link">View all <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-3 p-3">
+          {% for dest in top_picks %}
+          <div class="col-sm-6 col-xl-4">
+            <div class="db-dest-card" onclick="window.location='/results?interest={{ dest.type }}'">
+              <img src="{{ dest.image }}" alt="{{ dest.name }}" />
+              <div class="db-dest-overlay"></div>
+              <div class="db-dest-body">
+                <span class="badge type-badge-{{ dest.type|lower }} mb-1">{{ dest.type }}</span>
+                <div class="fw-bold text-white small">{{ dest.name }}</div>
+                <div class="d-flex align-items-center gap-1 mt-1">
+                  <i class="bi bi-star-fill text-warning" style="font-size:.65rem"></i>
+                  <span class="text-white-50" style="font-size:.75rem">{{ dest.popularity }}</span>
+                </div>
+              </div>
+              <!-- Wishlist toggle -->
+              <button class="db-wish-btn {% if dest.id in wishlist_ids %}active{% endif %}"
+                      onclick="event.stopPropagation(); toggleWishlist({{ dest.id }}, this)"
+                      title="Save to Wishlist">
+                <i class="bi bi-bookmark{% if dest.id in wishlist_ids %}-fill{% endif %}"></i>
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── SECTION: Wishlist ───────────────────────────────────────────────── -->
+    <section id="wishlist" class="db-section">
+      <div class="db-section-header mb-4">
+        <div>
+          <h4 class="fw-bold mb-1"><i class="bi bi-bookmark-heart-fill text-primary me-2"></i>My Wishlist</h4>
+          <p class="text-muted small mb-0">Destinations you've saved for later.</p>
+        </div>
+        <a href="/results" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+          <i class="bi bi-plus me-1"></i>Add More
+        </a>
+      </div>
+
+      {% if wishlist %}
+      {# Gap #6: sort wishlist by added_at descending before rendering #}
+      {% set wishlist = wishlist | sort(attribute='added_at', reverse=True) %}
+      <div class="row g-3" id="wishlistGrid">
+        {% for dest in wishlist %}
+        <div class="col-sm-6 col-lg-4" id="wcard-{{ dest.id }}">
+          <div class="db-card h-100">
+            <div class="db-dest-card" style="height:160px">
+              <img src="{{ dest.image }}" alt="{{ dest.name }}" />
+              <div class="db-dest-overlay"></div>
+              <div class="db-dest-body">
+                <span class="badge type-badge-{{ dest.type|lower }}">{{ dest.type }}</span>
+              </div>
+              <button class="db-wish-btn active"
+                      onclick="removeWishlist({{ dest.id }}, 'wcard-{{ dest.id }}')"
+                      title="Remove from Wishlist">
+                <i class="bi bi-bookmark-fill"></i>
+              </button>
+            </div>
+            <div class="p-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <h6 class="fw-bold mb-0">{{ dest.name }}</h6>
+                <span class="d-flex align-items-center gap-1 text-warning small">
+                  <i class="bi bi-star-fill"></i>{{ dest.popularity }}
+                </span>
+              </div>
+              <p class="text-muted small mb-2" style="font-size:.78rem">{{ dest.speciality }}</p>
+              <div class="d-flex gap-2">
+                <span class="badge bg-secondary small">{{ dest.budget }}</span>
+                <span class="text-muted small ms-auto">
+                  <i class="bi bi-clock me-1"></i>
+                  {{ dest.added_at[:10] if dest.added_at else '' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="db-empty-state">
+        <i class="bi bi-bookmark"></i>
+        <h6>Your wishlist is empty</h6>
+        <p class="text-muted small">Browse destinations and click the bookmark icon to save them here.</p>
+        <a href="/results" class="btn btn-primary rounded-pill px-4">Explore Destinations</a>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- ── SECTION: Recent Searches ───────────────────────────────────────── -->
+    <section id="recent" class="db-section">
+      <div class="db-section-header mb-4">
+        <div>
+          <h4 class="fw-bold mb-1"><i class="bi bi-clock-history text-info me-2"></i>Recent Searches</h4>
+          <p class="text-muted small mb-0">Your last {{ recent_searches|length }} searches.</p>
+        </div>
+      </div>
+
+      {% if recent_searches %}
+      <div class="row g-3">
+        {% for s in recent_searches %}
+        <div class="col-sm-6 col-lg-4">
+          <a href="/results?budget={{ s.budget or '' }}&interest={{ s.interest or '' }}&season={{ s.season or '' }}"
+             class="text-decoration-none">
+            <div class="db-search-card">
+              <div class="db-search-icon">
+                {% if s.interest == 'Beach' %}<i class="bi bi-water text-info"></i>
+                {% elif s.interest == 'Adventure' %}<i class="bi bi-compass text-success"></i>
+                {% elif s.interest == 'Nature' %}<i class="bi bi-tree text-success"></i>
+                {% elif s.interest == 'Heritage' %}<i class="bi bi-building text-warning"></i>
+                {% else %}<i class="bi bi-search text-muted"></i>{% endif %}
+              </div>
+              <div class="flex-grow-1 overflow-hidden">
+                <div class="fw-semibold text-white text-truncate">
+                  {{ s.interest or 'Any' }} · {{ s.season or 'Any Season' }}
+                </div>
+                <div class="text-muted small">Budget: {{ s.budget or 'Any' }}</div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                <div class="text-muted" style="font-size:.7rem">{{ s.searched_at[:10] if s.searched_at else '' }}</div>
+                <i class="bi bi-arrow-right text-primary small"></i>
+              </div>
+            </div>
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="db-empty-state">
+        <i class="bi bi-clock-history"></i>
+        <h6>No searches yet</h6>
+        <p class="text-muted small">Use the recommendation form to start exploring.</p>
+        <button class="btn btn-primary rounded-pill px-4" onclick="switchSection('quick-recommend')">
+          Try Now
+        </button>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- ── SECTION: Quick Recommend ───────────────────────────────────────── -->
+    <section id="quick-recommend" class="db-section">
+      <div class="db-section-header mb-4">
+        <div>
+          <h4 class="fw-bold mb-1"><i class="bi bi-stars text-primary me-2"></i>Quick Recommendation</h4>
+          <p class="text-muted small mb-0">Find your next destination in seconds.</p>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Form -->
+        <div class="col-lg-5">
+          <div class="db-card p-4">
+            <form id="quickRecommendForm">
+
+              <div class="mb-4">
+                <label class="db-form-label">Budget</label>
+                <div class="d-flex gap-2 flex-wrap">
+                  {% for val, label in [('Low','Budget'),('Medium','Comfortable'),('High','Luxury')] %}
+                  <input type="radio" class="btn-check" name="qbudget" id="qb{{ val }}" value="{{ val }}"
+                         {% if val == 'Medium' %}checked{% endif %} />
+                  <label class="btn db-chip" for="qb{{ val }}">{{ label }}</label>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="db-form-label">Interest</label>
+                <div class="d-flex gap-2 flex-wrap">
+                  {% for val, icon in [('Beach','bi-water'),('Adventure','bi-compass'),('Nature','bi-tree'),('Heritage','bi-building')] %}
+                  <input type="radio" class="btn-check" name="qinterest" id="qi{{ val }}" value="{{ val }}"
+                         {% if val == 'Heritage' %}checked{% endif %} />
+                  <label class="btn db-chip" for="qi{{ val }}">
+                    <i class="bi {{ icon }} me-1"></i>{{ val }}
+                  </label>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="db-form-label" for="qseason">Season</label>
+                <select class="form-select" id="qseason" name="qseason">
+                  {% for s in ['Winter','Spring','Summer','Monsoon'] %}
+                  <option value="{{ s }}">{{ s }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-100 rounded-3 py-3 fw-bold">
+                Find Destinations <i class="bi bi-arrow-right ms-2"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Live results panel -->
+        <div class="col-lg-7">
+          <div class="db-card p-4 h-100">
+            <h6 class="fw-semibold mb-3">Results Preview</h6>
+            <div id="quickResults">
+              <div class="db-empty-state" style="min-height:200px">
+                <i class="bi bi-map"></i>
+                <p class="text-muted small">Submit the form to see matching destinations.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Section switching ────────────────────────────────────────────────────────
+function switchSection(id) {
+  document.querySelectorAll(".db-section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".db-nav-link").forEach(l => l.classList.remove("active"));
+  const sec = document.getElementById(id);
+  if (sec) sec.classList.add("active");
+  const link = document.querySelector(`[data-section="${id}"]`);
+  if (link) link.classList.add("active");
+  // close sidebar on mobile after nav
+  if (window.innerWidth < 992) document.getElementById("dbSidebar").classList.remove("open");
+}
+
+document.querySelectorAll(".db-nav-link[data-section]").forEach(link => {
+  link.addEventListener("click", e => {
+    e.preventDefault();
+    switchSection(link.dataset.section);
+  });
+});
+
+// Mobile sidebar toggle
+document.getElementById("sidebarToggle").addEventListener("click", () => {
+  document.getElementById("dbSidebar").classList.toggle("open");
+});
+
+// ── Wishlist toggle ──────────────────────────────────────────────────────────
+function toggleWishlist(id, btn) {
+  fetch(`/api/wishlist/${id}`, { method: "POST" })
+    .then(r => r.json())
+    .then(data => {
+      const added = data.status === "added";
+      btn.classList.toggle("active", added);
+      btn.querySelector("i").className = added ? "bi bi-bookmark-fill" : "bi bi-bookmark";
+      if (window.Tracker) Tracker.wishlist(id, added ? "added" : "removed");
+      showToast(added ? "📌 Saved to Wishlist!" : "🗑️ Removed from Wishlist");
+    });
+}
+
+function removeWishlist(id, cardId) {
+  fetch(`/api/wishlist/${id}`, { method: "POST" })
+    .then(r => r.json())
+    .then(() => {
+      const card = document.getElementById(cardId);
+      if (card) {
+        card.style.transition = "opacity .35s, transform .35s";
+        card.style.opacity = "0";
+        card.style.transform = "scale(.95)";
+        setTimeout(() => card.remove(), 350);
+      }
+      if (window.Tracker) Tracker.wishlist(id, "removed");
+      showToast("🗑️ Removed from Wishlist");
+    });
+}
+
+// ── Quick Recommend form ─────────────────────────────────────────────────────
+document.getElementById("quickRecommendForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const fd       = new FormData(e.target);
+  const budget   = fd.get("qbudget");
+  const interest = fd.get("qinterest");
+  const season   = fd.get("qseason");
+
+  const panel = document.getElementById("quickResults");
+  panel.innerHTML = `<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Finding destinations…</div>`;
+
+  // Gap #7: use /api/recommend/ml instead of plain /api/destinations
+  fetch("/api/recommend/ml", { method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ top_n: 4 })
+  })
+    .then(r => r.json())
+    .then(resp => {
+      const data = resp.results || [];
+      if (!data.length) {
+        panel.innerHTML = `<div class="db-empty-state" style="min-height:200px"><i class="bi bi-emoji-frown"></i><p class="text-muted small">No matches found. Try different filters.</p></div>`;
+        return;
+      }
+      const srcLabel = resp.source === 'hybrid' ? '<span class="db-ml-badge ms-1"><i class="bi bi-cpu me-1"></i>AI</span>'
+                     : resp.source === 'content_cold_start' ? '<span class="db-ml-badge db-ml-badge-cold ms-1">Cold Start</span>' : '';
+      panel.innerHTML = `<div class="d-flex align-items-center gap-2 mb-3"><span class="text-muted small">Personalised for you</span>${srcLabel}</div>` +
+      data.map((d, idx) => `
+        <div class="db-result-row mb-3"
+             data-dest-id="${d.id}"
+             data-rec-position="${idx}"
+             data-rec-source="${resp.source || 'hybrid'}">
+          <img src="${d.image || ''}" alt="${d.name}" />
+          <div class="flex-grow-1 overflow-hidden">
+            <div class="fw-semibold text-white text-truncate">${d.name}</div>
+            <div class="d-flex gap-2 mt-1 flex-wrap">
+              <span class="badge type-badge-${d.type.toLowerCase()}">${d.type}</span>
+              <span class="badge bg-secondary">${d.budget}</span>
+              ${d.hybrid_score ? `<span class="db-ml-score-sm">${Math.round(d.hybrid_score*100)}% match</span>` : ''}
+              ${d.search_boost > 1.05 ? '<span class="db-boost-dot">↑ boosted</span>' : ''}
+            </div>
+          </div>
+          <div class="text-end flex-shrink-0">
+            <div class="text-warning small"><i class="bi bi-star-fill"></i> ${d.popularity}</div>
+            <a href="/destination/${d.id}" class="btn btn-outline-primary btn-sm rounded-pill mt-2 px-3">View</a>
+          </div>
+        </div>
+      `).join("") +
+      `<a href="/recommend" class="btn btn-primary w-100 rounded-3 mt-2">
+         Full AI Recommendations <i class="bi bi-stars ms-1"></i>
+       </a>`;
+    });
+});
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast-msg";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ── Why Recommended tooltip ───────────────────────────────────────────────────
+const _whyCache = {};
+let   _whyTip   = null;
+
+function showWhyTooltip(destId, btn) {
+  if (_whyTip) { _whyTip.remove(); _whyTip = null; }
+  const tip = document.createElement("div");
+  tip.className = "why-tooltip";
+  tip.innerHTML = `<div class="why-tooltip-loading"><span class="spinner-border spinner-border-sm text-primary"></span></div>`;
+  document.body.appendChild(tip);
+  _whyTip = tip;
+  _positionTip(tip, btn);
+  setTimeout(() => document.addEventListener("click", _closeWhyTip, { once: true }), 10);
+  if (_whyCache[destId]) { _renderTip(tip, _whyCache[destId]); return; }
+  fetch(`/api/explain/${destId}`)
+    .then(r => r.json())
+    .then(data => { _whyCache[destId] = data.reasons || []; _renderTip(tip, _whyCache[destId]); })
+    .catch(() => _renderTip(tip, ["Recommended based on your preferences"]));
+}
+function _renderTip(tip, reasons) {
+  tip.innerHTML = `<div class="why-tooltip-header"><i class="bi bi-lightbulb-fill text-primary me-2"></i>Why recommended?</div><ul class="why-tooltip-list">${reasons.map(r => `<li><i class="bi bi-check-circle-fill text-primary me-2"></i>${r}</li>`).join("")}</ul>`;
+}
+function _positionTip(tip, btn) {
+  const rect = btn.getBoundingClientRect();
+  tip.style.top  = `${rect.bottom + window.scrollY + 8}px`;
+  tip.style.left = `${Math.max(8, rect.left + window.scrollX - 120)}px`;
+}
+function _closeWhyTip() { if (_whyTip) { _whyTip.remove(); _whyTip = null; } }
+</script>
+{% endblock %}

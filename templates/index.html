@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}Home – Incredible India AI{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero Slider ─────────────────────────────────────────────────────────── -->
+<section class="hero-section position-relative overflow-hidden d-flex align-items-center justify-content-center">
+  <div id="heroSlider" class="hero-slider">
+    {% set slides = [
+      ('https://images.unsplash.com/photo-1564507592333-c60657eea523?w=1200&q=80', 'Taj Mahal',  'Golden Hour'),
+      ('https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=1200&q=80', 'Goa',         'Tropical Sunset'),
+      ('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&q=80', 'Leh Ladakh',  'Dramatic Skies'),
+      ('https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=1200&q=80', 'Kerala',       'Serene Backwaters')
+    ] %}
+    {% for img, title, sub in slides %}
+    <div class="hero-slide {% if loop.first %}active{% endif %}">
+      <img src="{{ img }}" alt="{{ title }}" class="hero-img" />
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="hero-overlay"></div>
+
+  <div class="position-relative z-2 text-center px-3 hero-content mt-5">
+    <span class="badge glass text-primary fw-medium mb-4 px-3 py-2 ls-wide text-uppercase">AI Travel Companion</span>
+    <h1 class="display-3 fw-bold text-white mb-4 lh-sm">
+      Explore <span class="text-primary">Incredible India</span> with AI
+    </h1>
+    <p class="fs-5 text-white-50 mb-5 mx-auto" style="max-width:560px">
+      Smart travel recommendations tailored just for you. Discover breathtaking destinations with a touch of magic.
+    </p>
+    <a href="/recommend" class="btn btn-primary btn-lg rounded-pill px-5 py-3 fw-semibold hero-cta">
+      Get Started <i class="bi bi-stars ms-2"></i>
+    </a>
+  </div>
+
+  <!-- Slide Indicators -->
+  <div class="position-absolute bottom-0 start-50 translate-middle-x mb-4 d-flex gap-2 z-2" id="slideIndicators">
+    {% for _, title, _ in slides %}
+    <button class="slide-dot {% if loop.first %}active{% endif %}" data-idx="{{ loop.index0 }}"></button>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ── Features ───────────────────────────────────────────────────────────── -->
+<section class="py-5 bg-background">
+  <div class="container px-4">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold mb-3">Why Use Us</h2>
+      <div class="divider-line mx-auto"></div>
+    </div>
+    <div class="row g-4 justify-content-center">
+      {% for icon, title, desc in [
+        ('bi-lightning-charge-fill', 'AI-Powered',     'Our advanced AI analyzes your preferences to find the perfect match.'),
+        ('bi-compass-fill',          'Personalized',   'Recommendations tailored to your budget, interests, and season.'),
+        ('bi-stars',                 'Instant Results','Get curated travel itineraries and destination details in seconds.')
+      ] %}
+      <div class="col-md-4">
+        <div class="glass rounded-4 p-5 text-center h-100 feature-card">
+          <div class="feature-icon-wrap mx-auto mb-4">
+            <i class="bi {{ icon }} text-primary fs-2"></i>
+          </div>
+          <h5 class="fw-semibold mb-3">{{ title }}</h5>
+          <p class="text-muted small mb-0">{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Search Bar ─────────────────────────────────────────────────────────── -->
+<section class="py-4 bg-card-section">
+  <div class="container px-4">
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <div class="input-group input-group-lg glass rounded-pill overflow-hidden px-3">
+          <span class="input-group-text bg-transparent border-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" id="destSearch" class="form-control bg-transparent border-0 text-white shadow-none"
+                 placeholder="Search destinations (e.g. Goa, Heritage, Beach…)" />
+          <button class="btn btn-primary rounded-pill px-4 my-2 me-1" onclick="searchDestinations()">Search</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Trending This Week ────────────────────────────────────────────────── -->
+{% if trending %}
+<section class="py-5 bg-background">
+  <div class="container px-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
+      <div>
+        <span class="badge bg-danger bg-opacity-10 text-danger fw-semibold px-3 py-2 rounded-pill mb-2">
+          <i class="bi bi-fire me-1"></i> Live Trends
+        </span>
+        <h2 class="fw-bold mb-2">Trending This Week</h2>
+        <div class="divider-line mb-3"></div>
+        <p class="text-muted small mb-0">Based on real-time clicks, ratings &amp; wishlist saves.</p>
+      </div>
+      <a href="/results" class="btn btn-outline-danger rounded-pill px-4">
+        Explore All <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    {% if trending_is_fallback %}
+    <div class="alert glass border-subtle text-muted small mb-4 py-2 px-3" role="alert">
+      <i class="bi bi-info-circle me-2 text-primary"></i>
+      Not enough activity yet — showing popular destinations instead. Trending updates as users explore.
+    </div>
+    {% endif %}
+    <div class="row g-4">
+      {% for dest in trending %}
+      <div class="col-sm-6 col-lg-4">
+        <a href="/destination/{{ dest.id }}" class="text-decoration-none">
+          <div class="dest-card rounded-4 overflow-hidden position-relative" style="height:260px">
+            <img src="{{ dest.image }}" alt="{{ dest.name }}" class="w-100 h-100" style="object-fit:cover" />
+            <div class="dest-overlay"></div>
+            <div class="position-absolute top-0 start-0 m-3">
+              <span class="badge bg-danger rounded-pill px-3 py-2 fw-bold">
+                <i class="bi bi-fire me-1"></i>#{{ loop.index }}
+              </span>
+            </div>
+            <div class="position-absolute top-0 end-0 m-3 d-flex flex-column gap-1 align-items-end">
+              {% if dest.trend_clicks > 0 %}
+              <span class="badge glass text-white" style="font-size:.65rem">
+                <i class="bi bi-cursor-fill me-1 text-info"></i>{{ dest.trend_clicks }} clicks
+              </span>
+              {% endif %}
+              {% if dest.trend_wishlist > 0 %}
+              <span class="badge glass text-white" style="font-size:.65rem">
+                <i class="bi bi-bookmark-fill me-1 text-warning"></i>{{ dest.trend_wishlist }} saves
+              </span>
+              {% endif %}
+            </div>
+            <div class="position-absolute bottom-0 start-0 p-3 w-100">
+              <span class="badge type-badge-{{ dest.type|lower }} mb-1">{{ dest.type }}</span>
+              <h6 class="fw-bold text-white mb-0">{{ dest.name }}</h6>
+              <div class="d-flex align-items-center justify-content-between mt-1">
+                <small class="text-white-50">
+                  <i class="bi bi-star-fill text-warning me-1"></i>{{ dest.popularity }}
+                  &nbsp;&middot;&nbsp;
+                  <i class="bi bi-wallet2 me-1"></i>{{ dest.budget }}
+                </small>
+                {% if not dest.is_fallback %}
+                <small class="text-danger fw-semibold" style="font-size:.65rem">
+                  Score {{ (dest.trend_score * 100)|int }}%
+                </small>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ── Top Destinations ───────────────────────────────────────────────────── -->
+<section class="py-5 bg-card-section">
+  <div class="container px-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
+      <div>
+        <h2 class="fw-bold mb-3">Top Destinations</h2>
+        <div class="divider-line mb-3"></div>
+        <p class="text-muted">Discover the most loved places in India, from pristine beaches to majestic mountains.</p>
+      </div>
+      <a href="/results" class="btn btn-outline-primary rounded-pill px-4">
+        View All <i class="bi bi-geo-alt ms-1"></i>
+      </a>
+    </div>
+
+    <div class="row g-4" id="destGrid">
+      {% for dest in destinations %}
+      <div class="col-sm-6 col-lg-4 dest-item"
+           data-name="{{ dest.name|lower }}"
+           data-type="{{ dest.type|lower }}"
+           data-budget="{{ dest.budget|lower }}">
+        <div class="dest-card rounded-4 overflow-hidden position-relative h-100"
+             onclick="openDestModal({{ dest.id }})">
+          <img src="{{ dest.image }}" alt="{{ dest.name }}" class="dest-img" />
+          <div class="dest-overlay"></div>
+          <div class="dest-body position-absolute bottom-0 start-0 p-4 w-100">
+            <span class="badge type-badge-{{ dest.type|lower }} mb-2">{{ dest.type }}</span>
+            <h5 class="fw-bold text-white mb-1">{{ dest.name }}</h5>
+            <small class="text-white-50"><i class="bi bi-geo-alt me-1"></i>India</small>
+          </div>
+          <!-- Favorite button -->
+          <button class="fav-btn position-absolute top-0 end-0 m-3 btn btn-sm glass rounded-circle"
+                  onclick="event.stopPropagation(); toggleFav({{ dest.id }}, this)"
+                  title="Add to Favorites">
+            <i class="bi bi-heart text-danger"></i>
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Destination Detail Modal ───────────────────────────────────────────── -->
+<div class="modal fade" id="destModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content glass border-subtle">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="modalTitle"></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <img id="modalImg" src="" alt="" class="w-100 rounded-top-3" style="height:280px;object-fit:cover" />
+        <div class="p-4">
+          <div class="d-flex flex-wrap gap-2 mb-3" id="modalBadges"></div>
+          <p class="text-muted" id="modalDesc"></p>
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-star-fill text-warning"></i>
+            <span id="modalRating" class="fw-semibold"></span>
+            <span class="text-muted small">/ 5.0 popularity</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-primary" id="modalProgress" role="progressbar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-primary rounded-pill px-4" id="modalFavBtn">
+          <i class="bi bi-heart me-2"></i>Add to Favorites
+        </button>
+        <a href="/recommend" class="btn btn-outline-primary rounded-pill px-4">Plan Trip</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Hero Slider ──────────────────────────────────────────────────────────────
+let currentSlide = 0;
+const slides = document.querySelectorAll(".hero-slide");
+const dots   = document.querySelectorAll(".slide-dot");
+
+function goToSlide(idx) {
+  slides[currentSlide].classList.remove("active");
+  dots[currentSlide].classList.remove("active");
+  currentSlide = idx;
+  slides[currentSlide].classList.add("active");
+  dots[currentSlide].classList.add("active");
+}
+
+dots.forEach(d => d.addEventListener("click", () => goToSlide(+d.dataset.idx)));
+setInterval(() => goToSlide((currentSlide + 1) % slides.length), 4000);
+
+// ── Search ───────────────────────────────────────────────────────────────────
+function searchDestinations() {
+  const q = document.getElementById("destSearch").value.toLowerCase().trim();
+  document.querySelectorAll(".dest-item").forEach(el => {
+    const match = !q || el.dataset.name.includes(q) || el.dataset.type.includes(q) || el.dataset.budget.includes(q);
+    el.style.display = match ? "" : "none";
+  });
+}
+document.getElementById("destSearch").addEventListener("keyup", e => {
+  if (e.key === "Enter") searchDestinations();
+});
+
+// ── Destination Modal ────────────────────────────────────────────────────────
+const modal = new bootstrap.Modal(document.getElementById("destModal"));
+let activeDestId = null;
+
+function openDestModal(id) {
+  activeDestId = id;
+  fetch(`/api/destinations/${id}`)
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById("modalTitle").textContent   = d.name;
+      document.getElementById("modalImg").src             = d.image;
+      document.getElementById("modalImg").alt             = d.name;
+      document.getElementById("modalDesc").textContent    = d.speciality;
+      document.getElementById("modalRating").textContent  = d.popularity;
+      document.getElementById("modalProgress").style.width = `${(d.popularity/5)*100}%`;
+      const seasons = Array.isArray(d.season) ? d.season : String(d.season || '').split(',').map(s => s.trim()).filter(Boolean);
+      document.getElementById("modalBadges").innerHTML =
+        `<span class="badge type-badge-${d.type.toLowerCase()}">${d.type}</span>` +
+        `<span class="badge bg-secondary">${d.budget} Budget</span>` +
+        seasons.map(s => `<span class="badge bg-outline-muted">${s}</span>`).join("");
+      document.getElementById("modalFavBtn").onclick = () => toggleFav(id, null);
+      modal.show();
+    });
+}
+
+// ── Favorites ────────────────────────────────────────────────────────────────
+function toggleFav(id, btn) {
+  fetch(`/api/favorites/${id}`, { method: "POST" })
+    .then(r => r.json())
+    .then(data => {
+      const added = data.status === "added";
+      if (btn) {
+        btn.querySelector("i").className = added ? "bi bi-heart-fill text-danger" : "bi bi-heart text-danger";
+      }
+      const toast = document.createElement("div");
+      toast.className = "toast-msg";
+      toast.textContent = added ? "❤️ Added to Favorites!" : "💔 Removed from Favorites";
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    });
+}
+</script>
+{% endblock %}

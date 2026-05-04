@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+{% block title %}Recommend – Incredible India AI{% endblock %}
+
+{% block content %}
+<div class="rec-page" id="recPage">
+  <div class="rec-overlay"></div>
+
+  <div class="container-fluid px-0 position-relative z-2">
+    <div class="row g-0 min-vh-100">
+
+      <!-- ── LEFT: Form panel ──────────────────────────────────────────────── -->
+      <div class="col-lg-5 rec-form-col d-flex align-items-center justify-content-center py-5 px-4">
+        <div class="w-100" style="max-width:480px">
+
+          <!-- Header -->
+          <div class="mb-5">
+            <span class="rec-pill mb-3 d-inline-block">
+              <i class="bi bi-stars me-1"></i> AI Travel Recommender
+            </span>
+            <h1 class="fw-bold text-white mb-2" style="font-size:2rem">Discover Your<br>Perfect Journey</h1>
+            <p class="text-white-50 small">Answer 3 quick questions and get your top 5 destinations instantly.</p>
+          </div>
+
+          <!-- Form -->
+          <form method="POST" action="/recommend" id="recommendForm">
+
+            <!-- Step 1: Budget -->
+            <div class="rec-step mb-4">
+              <div class="rec-step-label">
+                <span class="rec-step-num">1</span>
+                <span class="text-white-50 small text-uppercase ls-wide fw-medium">Budget</span>
+              </div>
+              <div class="d-flex gap-2 mt-3">
+                {% for val, icon, label, sub in [
+                  ('Low',    'bi-currency-dollar', 'Budget',      '< ₹20k'),
+                  ('Medium', 'bi-cash-coin',       'Comfortable', '₹20–50k'),
+                  ('High',   'bi-gem',             'Luxury',      '₹50k+')
+                ] %}
+                <input type="radio" class="btn-check" name="budget" id="b{{ val }}" value="{{ val }}"
+                       {% if (form_data.budget or 'Medium') == val %}checked{% endif %} />
+                <label class="rec-chip flex-fill text-center" for="b{{ val }}">
+                  <i class="bi {{ icon }} d-block fs-4 mb-1"></i>
+                  <span class="fw-semibold small d-block">{{ label }}</span>
+                  <span class="text-white-50" style="font-size:.7rem">{{ sub }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Step 2: Interest -->
+            <div class="rec-step mb-4">
+              <div class="rec-step-label">
+                <span class="rec-step-num">2</span>
+                <span class="text-white-50 small text-uppercase ls-wide fw-medium">Interest</span>
+              </div>
+              <div class="row g-2 mt-3">
+                {% for val, icon, label, color in [
+                  ('Beach',     'bi-water',    'Beach',     'clr-info'),
+                  ('Adventure', 'bi-compass',  'Adventure', 'clr-success'),
+                  ('Nature',    'bi-tree',     'Nature',    'clr-success'),
+                  ('Heritage',  'bi-building', 'Heritage',  'clr-warning')
+                ] %}
+                <div class="col-6">
+                  <input type="radio" class="btn-check" name="interest" id="i{{ val }}" value="{{ val }}"
+                         data-interest="{{ val|lower }}"
+                         {% if (form_data.interest or 'Heritage') == val %}checked{% endif %} />
+                  <label class="rec-chip w-100 text-center py-3" for="i{{ val }}">
+                    <i class="bi {{ icon }} d-block fs-3 mb-1 {{ color }}"></i>
+                    <span class="fw-semibold small">{{ label }}</span>
+                  </label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Step 3: Season -->
+            <div class="rec-step mb-5">
+              <div class="rec-step-label">
+                <span class="rec-step-num">3</span>
+                <span class="text-white-50 small text-uppercase ls-wide fw-medium">Season</span>
+              </div>
+              <div class="d-flex gap-2 mt-3 flex-wrap">
+                {% for val, icon in [('Winter','bi-snow'),('Spring','bi-flower1'),('Summer','bi-sun'),('Monsoon','bi-cloud-rain')] %}
+                <input type="radio" class="btn-check" name="season" id="s{{ val }}" value="{{ val }}"
+                       {% if (form_data.season or 'Winter') == val %}checked{% endif %} />
+                <label class="rec-chip flex-fill text-center" for="s{{ val }}">
+                  <i class="bi {{ icon }} d-block fs-5 mb-1"></i>
+                  <span class="small fw-medium">{{ val }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 fw-bold fs-5 rec-submit-btn" id="submitBtn">
+              <i class="bi bi-stars me-2"></i>Get My Top 5 Destinations
+            </button>
+          </form>
+
+        </div>
+      </div>
+
+      <!-- ── RIGHT: Results panel ──────────────────────────────────────────── -->
+      <div class="col-lg-7 rec-results-col py-5 px-4">
+        <div class="h-100 d-flex flex-column" style="max-width:680px;margin:0 auto">
+
+          {% if results %}
+          <!-- Results header -->
+          <div class="mb-4">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <h2 class="fw-bold text-white mb-0">Your Top 5 Picks</h2>
+              <span class="rec-ai-badge"><i class="bi bi-cpu me-1"></i>AI Powered</span>
+            </div>
+            <p class="text-white-50 small">
+              Based on
+              <span class="text-primary fw-medium">{{ form_data.interest or '' }}</span> ·
+              <span class="text-primary fw-medium">{{ form_data.budget or '' }} Budget</span> ·
+              <span class="text-primary fw-medium">{{ form_data.season or '' }}</span>
+            </p>
+          </div>
+
+          <!-- Result cards -->
+          <div class="d-flex flex-column gap-3 flex-grow-1">
+            {% for dest in results %}
+            <div class="rec-result-card"
+                 style="animation-delay:{{ loop.index0 * 0.08 }}s"
+                 data-dest-id="{{ dest.id }}"
+                 data-rec-position="{{ loop.index0 }}"
+                 data-rec-source="recommend">
+
+              <!-- Rank badge -->
+              <div class="rec-rank {% if loop.index == 1 %}rec-rank-gold{% elif loop.index == 2 %}rec-rank-silver{% elif loop.index == 3 %}rec-rank-bronze{% endif %}">
+                #{{ loop.index }}
+              </div>
+
+              <!-- Image -->
+              <div class="rec-card-img">
+                <img src="{{ dest.image }}" alt="{{ dest.name }}" />
+              </div>
+
+              <!-- Info -->
+              <div class="rec-card-info flex-grow-1">
+                <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+                  <h6 class="fw-bold text-white mb-0">{{ dest.name }}</h6>
+                  <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <i class="bi bi-star-fill text-warning" style="font-size:.75rem"></i>
+                    <span class="text-white fw-semibold small">{{ dest.popularity }}</span>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                  <span class="badge type-badge-{{ dest.type|lower }}">{{ dest.type }}</span>
+                  <span class="badge bg-secondary">{{ dest.budget }}</span>
+                  {% if dest.season %}
+                  {% set seasons = dest.season if dest.season is iterable and dest.season is not string else [] %}
+                  {% for s in seasons[:2] %}
+                  <span class="badge bg-outline-muted">{{ s }}</span>
+                  {% endfor %}
+                  {% endif %}
+                </div>
+
+                <p class="text-white-50 mb-2" style="font-size:.78rem;line-height:1.4">{{ dest.speciality }}</p>
+
+                <!-- ML Score Breakdown -->
+                {% if dest.hybrid_score is defined and dest.hybrid_score %}
+                <div class="rec-ml-scores">
+                  <div class="rec-ml-row">
+                    <span class="rec-ml-label"><i class="bi bi-diagram-3 me-1"></i>Content</span>
+                    <div class="rec-ml-bar">
+                      <div class="rec-ml-fill rec-ml-content" style="width:{{ (dest.content_score * 100)|int }}%"></div>
+                    </div>
+                    <span class="rec-ml-val">{{ (dest.content_score * 100)|int }}%</span>
+                  </div>
+                  <div class="rec-ml-row">
+                    <span class="rec-ml-label"><i class="bi bi-people me-1"></i>Collab</span>
+                    <div class="rec-ml-bar">
+                      <div class="rec-ml-fill rec-ml-collab" style="width:{{ (dest.collab_score * 100)|int }}%"></div>
+                    </div>
+                    <span class="rec-ml-val">{{ (dest.collab_score * 100)|int }}%</span>
+                  </div>
+                  {% if dest.search_boost is defined and dest.search_boost > 1.0 %}
+                  <div class="rec-ml-row">
+                    <span class="rec-ml-label"><i class="bi bi-search me-1"></i>Search</span>
+                    <div class="rec-ml-bar">
+                      <div class="rec-ml-fill rec-ml-search" style="width:{{ ([(dest.search_boost - 1.0) / 0.5 * 100, 100]|min)|int }}%"></div>
+                    </div>
+                    <span class="rec-ml-val rec-ml-boost">↑{{ ((dest.search_boost - 1.0) * 100)|int }}%</span>
+                  </div>
+                  {% endif %}
+                  <div class="rec-ml-total">
+                    <span class="text-muted" style="font-size:.68rem">AI Match Score</span>
+                    <span class="rec-ml-score-pill">{{ (dest.hybrid_score * 100)|int }}%</span>
+                  </div>
+                </div>
+                {% else %}
+                <!-- Fallback popularity bar -->
+                <div class="d-flex align-items-center gap-2">
+                  <div class="flex-grow-1 rec-pop-bar">
+                    <div class="rec-pop-fill" style="width:{{ ((dest.popularity/5)*100)|int }}%"></div>
+                  </div>
+                  <span class="text-muted" style="font-size:.7rem">{{ ((dest.popularity/5)*100)|int }}%</span>
+                </div>
+                {% endif %}
+
+                <!-- ── Real-time signals ────────────────────────────────────────────────────────── -->
+                {% if dest.flight_price is defined or dest.weather is defined or dest.safety_score is defined %}
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                  {% if dest.flight_price is defined and dest.flight_price %}
+                  <span class="rec-rt-badge">
+                    <i class="bi bi-airplane me-1"></i>₹{{ "{:,.0f}".format(dest.flight_price) }}
+                  </span>
+                  {% endif %}
+                  {% if dest.weather is defined and dest.weather.avg_temp_c is defined %}
+                  <span class="rec-rt-badge">
+                    <i class="bi bi-thermometer me-1"></i>{{ dest.weather.avg_temp_c }}°C
+                  </span>
+                  {% endif %}
+                  {% if dest.safety_score is defined %}
+                  {% set sc = dest.safety_score %}
+                  <span class="rec-rt-badge {% if sc >= 0.8 %}rec-rt-safe{% elif sc >= 0.6 %}rec-rt-moderate{% else %}rec-rt-caution{% endif %}">
+                    <i class="bi bi-shield-fill me-1"></i>{{ (sc * 100)|int }}%
+                  </span>
+                  {% endif %}
+                  {% if dest.safety_warning is defined and dest.safety_warning %}
+                  <span class="rec-rt-badge rec-rt-caution">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Safety Alert
+                  </span>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </div>
+
+              <!-- Action -->
+              <div class="rec-card-action">
+                <a href="/destination/{{ dest.id }}" class="btn btn-outline-primary btn-sm rounded-3 px-3">
+                  <i class="bi bi-geo-alt me-1"></i>Details
+                </a>
+                <button class="btn btn-sm glass rounded-3 px-2 mt-2"
+                        onclick="saveToWishlist({{ dest.id }}, this)"
+                        title="Save to Wishlist">
+                  <i class="bi bi-bookmark text-primary"></i>
+                </button>
+              </div>
+
+            </div>
+
+            <!-- ── Why Recommended panel ────────────────────────────────────────────────────────── -->
+            {% if dest.reasons is defined and dest.reasons %}
+            <div class="why-panel" id="why-{{ dest.id }}">
+              <button class="why-toggle" onclick="toggleWhy({{ dest.id }})">
+                <i class="bi bi-lightbulb me-1"></i>Why recommended?
+                <i class="bi bi-chevron-down why-chevron" id="chev-{{ dest.id }}"></i>
+              </button>
+              <div class="why-body" id="why-body-{{ dest.id }}">
+                <ul class="why-list">
+                  {% for reason in dest.reasons %}
+                  <li><i class="bi bi-check-circle-fill text-primary me-2"></i>{{ reason }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+          </div>
+
+          <!-- Footer actions -->
+          <div class="d-flex gap-3 mt-4 flex-wrap">
+            <a href="/results?budget={{ form_data.budget or '' }}&interest={{ form_data.interest or '' }}&season={{ form_data.season or '' }}"
+               class="btn btn-primary rounded-pill px-4">
+              <i class="bi bi-grid me-2"></i>View All Results
+            </a>
+            <a href="/dashboard" class="btn btn-outline-primary rounded-pill px-4">
+              <i class="bi bi-bookmark me-2"></i>My Wishlist
+            </a>
+          </div>
+
+          {% else %}
+          <!-- Empty state -->
+          <div class="rec-empty-state">
+            <div class="rec-empty-icon">
+              <i class="bi bi-map"></i>
+            </div>
+            <h4 class="fw-bold text-white mb-2">Ready to Explore?</h4>
+            <p class="text-white-50">Fill in your preferences on the left and hit<br><strong class="text-primary">Get My Top 5 Destinations</strong></p>
+            <div class="rec-steps-hint mt-4">
+              {% for num, label in [('1','Choose your budget'),('2','Pick your interest'),('3','Select a season')] %}
+              <div class="rec-hint-item">
+                <span class="rec-step-num">{{ num }}</span>
+                <span class="text-white-50 small">{{ label }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── Destination Detail Modal ───────────────────────────────────────────── -->
+<div class="modal fade" id="destModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content glass border-subtle">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="modalTitle"></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <img id="modalImg" src="" alt="" class="w-100" style="height:280px;object-fit:cover" />
+        <div class="p-4">
+          <div class="d-flex flex-wrap gap-2 mb-3" id="modalBadges"></div>
+          <p class="text-muted mb-3" id="modalDesc"></p>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-star-fill text-warning"></i>
+            <span id="modalRating" class="fw-semibold"></span>
+            <span class="text-muted small">/ 5.0 popularity</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-primary" id="modalProgress" role="progressbar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 gap-2">
+        <button class="btn btn-primary rounded-pill px-4" id="modalWishBtn">
+          <i class="bi bi-bookmark me-2"></i>Save to Wishlist
+        </button>
+        <a href="/results" class="btn btn-outline-primary rounded-pill px-4">Browse All</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Dynamic background on interest change ────────────────────────────────────
+const bgMap = {
+  beach:     "linear-gradient(135deg,rgba(14,165,233,.25),rgba(6,182,212,.15))",
+  adventure: "linear-gradient(135deg,rgba(21,128,61,.25),rgba(2,132,199,.15))",
+  nature:    "linear-gradient(135deg,rgba(22,163,74,.25),rgba(14,165,233,.15))",
+  heritage:  "linear-gradient(135deg,rgba(217,119,6,.25),rgba(159,18,57,.15))"
+};
+document.querySelectorAll("[data-interest]").forEach(inp => {
+  inp.addEventListener("change", () => {
+    document.getElementById("recPage").style.background =
+      bgMap[inp.dataset.interest] || "";
+  });
+});
+
+// ── Submit button loading state ──────────────────────────────────────────────
+document.getElementById("recommendForm").addEventListener("submit", () => {
+  const btn = document.getElementById("submitBtn");
+  btn.disabled  = true;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Finding destinations…`;
+});
+
+// ── Destination Detail Modal ─────────────────────────────────────────────────
+const modal = new bootstrap.Modal(document.getElementById("destModal"));
+let activeModalId = null;
+
+function openDestModal(id) {
+  activeModalId = id;
+  fetch(`/api/destinations/${id}`)
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById("modalTitle").textContent   = d.name;
+      document.getElementById("modalImg").src             = d.image;
+      document.getElementById("modalImg").alt             = d.name;
+      document.getElementById("modalDesc").textContent    = d.speciality;
+      document.getElementById("modalRating").textContent  = d.popularity;
+      document.getElementById("modalProgress").style.width = `${(d.popularity/5)*100}%`;
+      const seasons = Array.isArray(d.season) ? d.season : JSON.parse(d.season || "[]");
+      document.getElementById("modalBadges").innerHTML =
+        `<span class="badge type-badge-${d.type.toLowerCase()}">${d.type}</span>` +
+        `<span class="badge bg-secondary">${d.budget} Budget</span>` +
+        seasons.map(s => `<span class="badge bg-outline-muted">${s}</span>`).join("");
+      document.getElementById("modalWishBtn").onclick = () => saveToWishlist(id, null);
+      modal.show();
+    });
+}
+
+// ── Wishlist ─────────────────────────────────────────────────────────────────
+function saveToWishlist(id, btn) {
+  fetch(`/api/wishlist/${id}`, { method: "POST" })
+    .then(r => r.json())
+    .then(data => {
+      const added = data.status === "added";
+      if (btn) {
+        btn.querySelector("i").className = added ? "bi bi-bookmark-fill text-primary" : "bi bi-bookmark text-primary";
+      }
+      showToast(added ? "📌 Saved to Wishlist!" : "🗑️ Removed from Wishlist");
+    });
+}
+
+function showToast(msg) {
+  const t = document.createElement("div");
+  t.className   = "toast-msg";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ── Why Recommended toggle ──────────────────────────────────────────────────────────
+function toggleWhy(id) {
+  const body  = document.getElementById(`why-body-${id}`);
+  const chev  = document.getElementById(`chev-${id}`);
+  const open  = body.classList.toggle("open");
+  chev.className = open ? "bi bi-chevron-up why-chevron" : "bi bi-chevron-down why-chevron";
+}
+</script>
+{% endblock %}

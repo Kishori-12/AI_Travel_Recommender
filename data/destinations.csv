@@ -1,0 +1,11 @@
+id,name,type,budget,budget_score,popularity,season_score,season,climate,travel_style
+1,Goa Beaches,Beach,Medium,2,4.8,0.75,"Winter,Spring",tropical,relaxation
+2,Leh Ladakh,Adventure,High,3,4.9,0.40,Summer,cold,adventure
+3,Kerala Backwaters,Nature,Medium,2,4.7,0.65,"Winter,Monsoon",tropical,relaxation
+4,Jaipur,Heritage,Low,1,4.6,0.80,"Winter,Spring",desert,cultural
+5,Taj Mahal,Heritage,Low,1,5.0,0.90,"Winter,Spring,Summer",desert,cultural
+6,Shimla,Adventure,Medium,2,4.3,0.55,"Summer,Spring",cold,adventure
+7,Varanasi,Heritage,Low,1,4.5,0.35,Winter,temperate,cultural
+8,Rishikesh,Adventure,Low,1,4.4,0.60,"Spring,Summer",temperate,adventure
+9,Andaman Islands,Beach,High,3,4.8,0.70,"Winter,Spring",tropical,luxury
+10,Coorg,Nature,Medium,2,4.2,0.50,"Monsoon,Winter",tropical,relaxation

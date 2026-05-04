@@ -1,0 +1,523 @@
+{% extends "base.html" %}
+{% block title %}{{ dest.name }} – Incredible India AI{% endblock %}
+
+{% block content %}
+<div class="bg-background pb-5">
+
+  <!-- ── Hero ──────────────────────────────────────────────────────────────── -->
+  <div class="dd-hero position-relative overflow-hidden">
+    <img src="{{ dest.image }}" alt="{{ dest.name }}" class="dd-hero-img" />
+    <div class="dd-hero-overlay"></div>
+
+    <!-- Back button -->
+    <a href="{{ back }}" class="dd-back-btn">
+      <i class="bi bi-arrow-left me-2"></i>Back to Results
+    </a>
+
+    <!-- Hero content -->
+    <div class="dd-hero-content">
+      <span class="badge type-badge-{{ dest.type|lower }} mb-3 px-3 py-2 fs-6">
+        <i class="bi bi-{% if dest.type=='Beach' %}water{% elif dest.type=='Adventure' %}compass{% elif dest.type=='Nature' %}tree{% else %}building{% endif %} me-1"></i>
+        {{ dest.type }}
+      </span>
+      <h1 class="fw-bold text-white mb-2" style="font-size:clamp(2rem,5vw,3.5rem)">{{ dest.name }}</h1>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="d-flex align-items-center gap-1">
+          {% for i in range(5) %}
+            <i class="bi bi-star{% if i < dest.popularity|int %}-fill text-warning{% elif (dest.popularity - dest.popularity|int) >= 0.5 and i == dest.popularity|int %}-half text-warning{% else %} text-white-50{% endif %}"></i>
+          {% endfor %}
+          <span class="text-white fw-semibold ms-1">{{ dest.popularity }}</span>
+        </div>
+        <span class="text-white-50">|</span>
+        <span class="text-white-50"><i class="bi bi-wallet2 me-1"></i>{{ dest.budget }} Budget</span>
+        <span class="text-white-50">|</span>
+        <span class="text-white-50"><i class="bi bi-calendar3 me-1"></i>
+          {% if dest.season is iterable and dest.season is not string %}
+            {{ dest.season | join(", ") }}
+          {% else %}{{ dest.season }}{% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="container px-4" style="max-width:1100px">
+
+    <!-- ── Action bar ─────────────────────────────────────────────────────── -->
+    <div class="dd-action-bar glass rounded-4 px-4 py-3 mb-5 d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <p class="text-muted small mb-0 fst-italic">{{ dest.speciality }}</p>
+      <div class="d-flex gap-2">
+        {% if current_user %}
+        <button class="btn btn-primary rounded-pill px-4 dd-wish-btn"
+                id="wishBtn"
+                onclick="toggleWishlist({{ dest.id }})">
+          <i class="bi bi-bookmark{% if in_wishlist %}-fill{% endif %} me-2"></i>
+          <span id="wishLabel">{% if in_wishlist %}Saved{% else %}Add to Wishlist{% endif %}</span>
+        </button>
+        {% else %}
+        <a href="/login" class="btn btn-primary rounded-pill px-4">
+          <i class="bi bi-bookmark me-2"></i>Login to Save
+        </a>
+        {% endif %}
+        <a href="/recommend" class="btn btn-outline-primary rounded-pill px-4">
+          <i class="bi bi-stars me-2"></i>Plan Trip
+        </a>
+      </div>
+    </div>
+
+    <div class="row g-5">
+
+      <!-- ── LEFT column ──────────────────────────────────────────────────── -->
+      <div class="col-lg-8">
+
+        <!-- About -->
+        <section class="dd-section mb-5">
+          <div class="dd-section-title">
+            <i class="bi bi-info-circle-fill text-primary"></i>
+            <h5 class="fw-bold mb-0">About {{ dest.name }}</h5>
+          </div>
+          <p class="text-muted lh-lg">{{ dest.description if dest.description is defined and dest.description else dest.speciality }}</p>
+        </section>
+
+        <!-- Gallery -->
+        {% set gallery = dest.gallery if dest.gallery is defined and dest.gallery else [dest.image] %}
+        {% if gallery %}
+        <section class="dd-section mb-5">
+          <div class="dd-section-title">
+            <i class="bi bi-images text-primary"></i>
+            <h5 class="fw-bold mb-0">Photo Gallery</h5>
+          </div>
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="dd-gallery-main rounded-4 overflow-hidden">
+                <img src="{{ gallery[0] }}" alt="{{ dest.name }}" id="galleryMain"
+                     class="w-100 h-100" style="object-fit:cover;cursor:zoom-in"
+                     onclick="openLightbox(0)" />
+              </div>
+            </div>
+            {% if gallery|length > 1 %}
+            <div class="col-12">
+              <div class="d-flex gap-3">
+                {% for img in gallery %}
+                <div class="dd-gallery-thumb rounded-3 overflow-hidden flex-fill"
+                     onclick="switchGallery('{{ img }}', {{ loop.index0 }})">
+                  <img src="{{ img }}" alt="{{ dest.name }} {{ loop.index }}"
+                       class="w-100 h-100" style="object-fit:cover;cursor:pointer"
+                       id="thumb-{{ loop.index0 }}" />
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </section>
+        {% endif %}
+
+        <!-- Highlights -->
+        {% set highlights = dest.highlights if dest.highlights is defined and dest.highlights else [] %}
+        {% if highlights %}
+        <section class="dd-section mb-5">
+          <div class="dd-section-title">
+            <i class="bi bi-lightning-charge-fill text-primary"></i>
+            <h5 class="fw-bold mb-0">Top Highlights</h5>
+          </div>
+          <div class="row g-3">
+            {% for h in highlights %}
+            <div class="col-sm-6">
+              <div class="dd-highlight-card">
+                <div class="dd-highlight-num">{{ loop.index }}</div>
+                <span class="fw-medium text-white">{{ h }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        <!-- Map -->
+        {% set map_embed = dest.map_embed if dest.map_embed is defined and dest.map_embed else '' %}
+        <section class="dd-section mb-5">
+          <div class="dd-section-title">
+            <i class="bi bi-map-fill text-primary"></i>
+            <h5 class="fw-bold mb-0">Location</h5>
+          </div>
+          <div class="dd-map-wrap rounded-4 overflow-hidden">
+            {% if map_embed %}
+            <iframe src="{{ map_embed }}"
+                    width="100%" height="380" style="border:0"
+                    allowfullscreen loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade">
+            </iframe>
+            {% else %}
+            <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+              <div class="text-center">
+                <i class="bi bi-map fs-1 d-block mb-2 opacity-25"></i>
+                <small>Map not available</small>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ── RIGHT column ─────────────────────────────────────────────────── -->
+      <div class="col-lg-4">
+
+        <!-- Quick Info card -->
+        <div class="dd-card mb-4">
+          <h6 class="fw-bold mb-4 d-flex align-items-center gap-2">
+            <i class="bi bi-card-checklist text-primary"></i> Quick Info
+          </h6>
+          <ul class="list-unstyled dd-info-list">
+            <li>
+              <span class="dd-info-label"><i class="bi bi-tag"></i> Type</span>
+              <span class="badge type-badge-{{ dest.type|lower }}">{{ dest.type }}</span>
+            </li>
+            <li>
+              <span class="dd-info-label"><i class="bi bi-wallet2"></i> Budget</span>
+              <span class="text-white fw-medium">{{ dest.budget }}</span>
+            </li>
+            <li>
+              <span class="dd-info-label"><i class="bi bi-star-fill text-warning"></i> Rating</span>
+              <span class="text-white fw-medium">{{ dest.popularity }} / 5.0</span>
+            </li>
+            <li>
+              <span class="dd-info-label"><i class="bi bi-calendar3"></i> Best Time</span>
+              <div class="d-flex flex-wrap gap-1">
+                {% if dest.season is iterable and dest.season is not string %}
+                  {% for s in dest.season %}
+                  <span class="badge bg-outline-muted">{{ s }}</span>
+                  {% endfor %}
+                {% else %}
+                  <span class="badge bg-outline-muted">{{ dest.season }}</span>
+                {% endif %}
+              </div>
+            </li>
+          </ul>
+          <!-- Popularity bar -->
+          <div class="mt-4">
+            <div class="d-flex justify-content-between small text-muted mb-1">
+              <span>Popularity Score</span>
+              <span>{{ ((dest.popularity/5)*100)|int }}%</span>
+            </div>
+            <div class="progress" style="height:6px">
+              <div class="progress-bar bg-primary" style="width:{{ ((dest.popularity/5)*100)|int }}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Travel Tips card -->
+        {% set tips = dest.tips if dest.tips is defined and dest.tips else '' %}
+        {% if tips %}
+        <div class="dd-card dd-tips-card mb-4">
+          <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-lightbulb-fill text-warning"></i> Travel Tips
+          </h6>
+          <p class="text-muted small lh-lg mb-0">{{ tips }}</p>
+        </div>
+        {% endif %}
+
+        <!-- ── Star Rating Card ──────────────────────────────────────────── -->
+        {% if current_user %}
+        <div class="dd-card dd-rating-card mb-4" id="ratingCard">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <div class="dd-rating-icon"><i class="bi bi-stars"></i></div>
+            <div>
+              <h6 class="fw-bold mb-0">Rate This Destination</h6>
+              <p class="text-muted mb-0" style="font-size:.75rem">Your rating improves your recommendations</p>
+            </div>
+          </div>
+
+          <!-- Star input -->
+          <div class="dd-stars" id="starRow" data-dest="{{ dest.id }}">
+            {% for i in range(1, 6) %}
+            <button class="dd-star{% if i <= existing_rating %} active{% endif %}" data-val="{{ i }}" type="button" aria-label="Rate {{ i }} stars">
+              <i class="bi bi-star{% if i <= existing_rating %}-fill{% endif %}"></i>
+            </button>
+            {% endfor %}
+          </div>
+
+          <!-- Label -->
+          <div class="dd-star-label" id="starLabel">
+            {% if existing_rating %}You rated this {{ existing_rating }}/5 — update below{% else %}Tap a star to rate{% endif %}
+          </div>
+
+          <!-- Submit -->
+          <button class="btn btn-primary w-100 rounded-3 mt-3 fw-semibold dd-rate-btn"
+                  id="rateSubmitBtn" {% if not existing_rating %}disabled{% endif %}
+                  onclick="submitRating({{ dest.id }})">
+            <i class="bi bi-send me-2"></i>{% if existing_rating %}Update Rating{% else %}Submit Rating{% endif %}
+          </button>
+
+          <!-- Thank-you state (hidden) -->
+          <div class="dd-rating-thanks" id="ratingThanks" style="display:none">
+            <div class="dd-thanks-icon"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="fw-semibold text-white">Thanks for rating!</div>
+            <div class="text-muted small">Your recommendations will update shortly.</div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- CTA card -->
+        <div class="dd-card dd-cta-card">
+          <h6 class="fw-bold text-white mb-2">Ready to visit?</h6>
+          <p class="text-white-50 small mb-4">Get personalised recommendations based on your preferences.</p>
+          <a href="/recommend" class="btn btn-primary w-100 rounded-3 fw-semibold mb-2">
+            <i class="bi bi-stars me-2"></i>Get Recommendations
+          </a>
+          <a href="{{ back }}" class="btn btn-outline-primary w-100 rounded-3">
+            <i class="bi bi-arrow-left me-2"></i>Back to Results
+          </a>
+        </div>
+
+        <!-- ── Live Data Card ────────────────────────────────────────────── -->
+        <div class="dd-card mt-4" id="liveDataCard">
+          <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-broadcast text-primary"></i> Live Info
+            <span class="spinner-border spinner-border-sm text-primary ms-auto" id="liveSpinner"></span>
+          </h6>
+          <ul class="list-unstyled dd-info-list" id="liveDataList">
+            <li><span class="text-muted small">Loading live data…</span></li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Similar Destinations ───────────────────────────────────────────── -->
+    {% if similar %}
+    <section class="mt-5 pt-4 border-top border-subtle">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="fw-bold mb-0">You might also like</h5>
+        <a href="/results?interest={{ dest.type }}" class="text-primary small text-decoration-none">
+          View all <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="row g-4">
+        {% for s in similar %}
+        <div class="col-sm-6 col-lg-4">
+          <a href="/destination/{{ s.id }}" class="text-decoration-none">
+            <div class="dest-card rounded-4 overflow-hidden position-relative"
+                 style="height:220px"
+                 data-dest-id="{{ s.id }}"
+                 data-rec-position="{{ loop.index0 }}"
+                 data-rec-source="similar">
+              <img src="{{ s.image }}" alt="{{ s.name }}" class="w-100 h-100" style="object-fit:cover" />
+              <div class="dest-overlay"></div>
+              <div class="position-absolute bottom-0 start-0 p-3 w-100">
+                <span class="badge type-badge-{{ s.type|lower }} mb-1">{{ s.type }}</span>
+                <h6 class="fw-bold text-white mb-0">{{ s.name }}</h6>
+                <small class="text-white-50">
+                  <i class="bi bi-star-fill text-warning me-1"></i>{{ s.popularity }}
+                </small>
+              </div>
+            </div>
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+  </div>
+</div>
+
+<!-- ── Lightbox ───────────────────────────────────────────────────────────── -->
+<div class="dd-lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="dd-lightbox-close" onclick="closeLightbox()">
+    <i class="bi bi-x-lg"></i>
+  </button>
+  <img id="lightboxImg" src="" alt="" />
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const gallery = {{ (dest.gallery if dest.gallery is defined and dest.gallery else [dest.image]) | tojson }};
+
+// Gallery switcher
+function switchGallery(src, idx) {
+  document.getElementById("galleryMain").src = src;
+  document.querySelectorAll("[id^='thumb-']").forEach((t, i) => {
+    t.style.opacity = i === idx ? "1" : "0.55";
+  });
+}
+
+// Lightbox
+function openLightbox(idx) {
+  document.getElementById("lightboxImg").src = gallery[idx] || gallery[0];
+  document.getElementById("lightbox").classList.add("active");
+}
+function closeLightbox() {
+  document.getElementById("lightbox").classList.remove("active");
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeLightbox(); });
+
+// Wishlist toggle
+function toggleWishlist(id) {
+  fetch(`/api/wishlist/${id}`, { method: "POST" })
+    .then(r => r.json())
+    .then(data => {
+      const added = data.status === "added";
+      const btn   = document.getElementById("wishBtn");
+      const label = document.getElementById("wishLabel");
+      btn.querySelector("i").className = `bi bi-bookmark${added ? "-fill" : ""} me-2`;
+      label.textContent = added ? "Saved" : "Add to Wishlist";
+      btn.classList.toggle("btn-primary",        added);
+      btn.classList.toggle("btn-outline-primary", !added);
+      if (window.Tracker) Tracker.wishlist(id, added ? "added" : "removed");
+      showToast(added ? "📌 Saved to Wishlist!" : "🗑️ Removed from Wishlist");
+    });
+}
+
+function showToast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast-msg";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ── Star Rating ───────────────────────────────────────────────────────────────────────────────
+const existingRating = {{ existing_rating }};  // pre-filled from server
+const starLabels     = ["", "Poor \uD83D\uDE1E", "Fair \uD83D\uDE10", "Good \uD83D\uDE42", "Great \uD83D\uDE04", "Amazing \uD83E\uDD29"];
+let selectedRating   = existingRating;
+
+const stars     = document.querySelectorAll(".dd-star");
+const starLabel = document.getElementById("starLabel");
+const submitBtn = document.getElementById("rateSubmitBtn");
+
+function paintStars(upTo) {
+  stars.forEach((s, i) => {
+    const icon = s.querySelector("i");
+    if (i < upTo) {
+      icon.className = "bi bi-star-fill";
+      s.classList.add("active");
+    } else {
+      icon.className = "bi bi-star";
+      s.classList.remove("active");
+    }
+  });
+}
+
+stars.forEach(star => {
+  const val = +star.dataset.val;
+
+  star.addEventListener("mouseenter", () => {
+    paintStars(val);
+    if (starLabel) starLabel.textContent = starLabels[val];
+  });
+
+  star.addEventListener("mouseleave", () => {
+    paintStars(selectedRating);
+    if (starLabel) starLabel.textContent = selectedRating
+      ? (existingRating && selectedRating === existingRating
+          ? `You rated this ${selectedRating}/5 \u2014 update below`
+          : starLabels[selectedRating])
+      : "Tap a star to rate";
+  });
+
+  star.addEventListener("click", () => {
+    selectedRating = val;
+    paintStars(val);
+    if (starLabel) starLabel.textContent = starLabels[val];
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `<i class="bi bi-send me-2"></i>${existingRating ? "Update" : "Submit"} Rating`;
+    }
+    stars.forEach((s, i) => { if (i < val) s.classList.add("pulse"); });
+    setTimeout(() => stars.forEach(s => s.classList.remove("pulse")), 400);
+  });
+});
+
+function submitRating(destId) {
+  if (!selectedRating) return;
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Saving…`; }
+
+  fetch("/api/rate", {
+    method:  "POST",
+    headers: { "Content-Type": "application/json" },
+    body:    JSON.stringify({ destination_id: destId, rating: selectedRating })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.status === "ok") {
+      document.getElementById("ratingCard").querySelector(".dd-stars")?.classList.add("d-none");
+      document.getElementById("ratingCard").querySelector(".dd-star-label")?.classList.add("d-none");
+      if (submitBtn) submitBtn.classList.add("d-none");
+      const thanks = document.getElementById("ratingThanks");
+      if (thanks) { thanks.style.display = "flex"; void thanks.offsetWidth; thanks.classList.add("show"); }
+      // Gap #8: retrain toast
+      if (data.retrained) {
+        setTimeout(() => showToast("✨ AI model updated with new ratings!"), 1200);
+      } else {
+        showToast(`⭐ Rated ${selectedRating}/5 — recommendations updated!`);
+      }
+    } else {
+      showToast("⚠️ " + (data.message || "Could not save rating"));
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = `<i class="bi bi-send me-2"></i>Submit Rating`; }
+    }
+  })
+  .catch(() => {
+    showToast("⚠️ Network error. Please try again.");
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = `<i class="bi bi-send me-2"></i>Submit Rating`; }
+  });
+}
+// ── Live real-time data ──────────────────────────────────────────────────────────
+fetch(`/api/realtime/destination/{{ dest.id }}`)
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById("liveSpinner").style.display = "none";
+    const list = document.getElementById("liveDataList");
+
+    const flight  = data.flight  || {};
+    const weather = data.weather || {};
+    const advisory = data.advisory || {};
+
+    const safetyScore = advisory.safety_score;
+    const safetyColor = safetyScore >= 0.8 ? "#4ADE80" : safetyScore >= 0.6 ? "#FBBF24" : "#F87171";
+    const safetyLabel = safetyScore >= 0.8 ? "Safe" : safetyScore >= 0.6 ? "Moderate" : "Caution";
+
+    const weatherIcon = {
+      "Clear": "bi-sun-fill text-warning",
+      "Clouds": "bi-cloud-fill text-muted",
+      "Rain": "bi-cloud-rain-fill text-info",
+      "Drizzle": "bi-cloud-drizzle-fill text-info",
+      "Snow": "bi-snow text-info",
+      "Thunderstorm": "bi-cloud-lightning-fill text-warning",
+    }[weather.condition] || "bi-thermometer-half text-muted";
+
+    list.innerHTML = [
+      flight.price_inr ? `
+        <li>
+          <span class="dd-info-label"><i class="bi bi-airplane"></i> Flight</span>
+          <span class="text-white fw-medium">₹${Number(flight.price_inr).toLocaleString("en-IN")}</span>
+        </li>` : "",
+      weather.available !== false ? `
+        <li>
+          <span class="dd-info-label"><i class="bi ${weatherIcon}"></i> Weather</span>
+          <span class="text-white fw-medium">${weather.avg_temp_c ?? "--"}°C &middot; ${weather.condition || "--"}</span>
+        </li>
+        <li>
+          <span class="dd-info-label"><i class="bi bi-droplet-fill text-info"></i> Rain</span>
+          <span class="text-white fw-medium">${weather.rain_mm ?? 0} mm / 24h</span>
+        </li>` : "",
+      safetyScore ? `
+        <li>
+          <span class="dd-info-label"><i class="bi bi-shield-fill"></i> Safety</span>
+          <span class="fw-bold" style="color:${safetyColor}">${safetyLabel} (${Math.round(safetyScore * 100)}%)</span>
+        </li>` : "",
+      advisory.visa ? `
+        <li>
+          <span class="dd-info-label"><i class="bi bi-passport"></i> Visa</span>
+          <span class="text-white fw-medium">${advisory.visa.required ? advisory.visa.type : "Not Required"}</span>
+        </li>` : "",
+    ].join("") || "<li><span class='text-muted small'>Live data unavailable</span></li>";
+  })
+  .catch(() => {
+    document.getElementById("liveSpinner").style.display = "none";
+    document.getElementById("liveDataList").innerHTML =
+      "<li><span class='text-muted small'>Live data unavailable</span></li>";
+  });
+</script>
+{% endblock %}
