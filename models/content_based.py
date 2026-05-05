@@ -145,7 +145,7 @@ def get_similar_destinations(destination_id: int, top_n: int = 5) -> list[int]:
 
     except FileNotFoundError:
         logger.warning("[content_based] Model missing — returning fallback IDs")
-        return [i for i in range(1, 11) if i != destination_id][:top_n]
+        return [i for i in range(1, 111) if i != destination_id][:top_n]
 
 
 def get_all_content_scores(destination_id: int) -> dict[int, float]:
@@ -165,4 +165,4 @@ def get_all_content_scores(destination_id: int) -> dict[int, float]:
         return {dest_ids[i]: float(sim_mat[idx][i]) for i in range(len(dest_ids))}
 
     except FileNotFoundError:
-        return {i: 0.5 for i in range(1, 11)}
+        return {i: 0.5 for i in range(1, 111)}

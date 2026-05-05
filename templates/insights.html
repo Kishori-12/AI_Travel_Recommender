@@ -47,12 +47,28 @@
         </div>
       </div>
 
+      <!-- Chart 5: Climate Distribution -->
+      <div class="col-lg-6">
+        <div class="glass rounded-4 p-4">
+          <h6 class="fw-semibold mb-4">Climate Distribution</h6>
+          <canvas id="climateChart" height="260"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 6: Travel Style Distribution -->
+      <div class="col-lg-6">
+        <div class="glass rounded-4 p-4">
+          <h6 class="fw-semibold mb-4">Travel Style Distribution</h6>
+          <canvas id="styleChart" height="260"></canvas>
+        </div>
+      </div>
+
       <!-- Stats Cards -->
       <div class="col-lg-6">
         <div class="row g-3 h-100 align-content-start">
           {% set stats = [
             ('bi-geo-alt-fill','text-primary', destinations|length, 'Total Destinations'),
-            ('bi-star-fill','text-warning', '4.6', 'Avg. Popularity'),
+            ('bi-star-fill','text-warning', (destinations|map(attribute='popularity')|list|sum / destinations|length)|round(1), 'Avg. Popularity'),
             ('bi-tree-fill','text-success', destinations|selectattr('type','eq','Nature')|list|length, 'Nature Spots'),
             ('bi-building-fill','text-info', destinations|selectattr('type','eq','Heritage')|list|length, 'Heritage Sites')
           ] %}
@@ -76,14 +92,18 @@
 <script>
 const destinations = {{ destinations | tojson }};
 
-const chartDefaults = {
-  color: "#94A3B8",
-  plugins: { legend: { labels: { color: "#94A3B8" } } },
-  scales: {
-    x: { ticks: { color: "#94A3B8" }, grid: { color: "#1E293B" } },
-    y: { ticks: { color: "#94A3B8" }, grid: { color: "#1E293B" } }
-  }
+// Safe season parser: handles array, JSON string, or comma-separated string
+function parseSeasons(val) {
+  if (Array.isArray(val)) return val;
+  try { const p = JSON.parse(val); if (Array.isArray(p)) return p; } catch(_) {}
+  return String(val).split(",").map(s => s.trim()).filter(Boolean);
+}
+
+const barScales = {
+  x: { ticks: { color: "#94A3B8", maxRotation: 45 }, grid: { color: "#1E293B" } },
+  y: { ticks: { color: "#94A3B8" }, grid: { color: "#1E293B" } }
 };
+const pieLegend = { plugins: { legend: { labels: { color: "#94A3B8" } } } };
 
 // 1. Type Distribution
 const typeCounts = {};
@@ -92,37 +112,36 @@ new Chart(document.getElementById("typeChart"), {
   type: "bar",
   data: {
     labels: Object.keys(typeCounts),
-    datasets: [{ data: Object.values(typeCounts), backgroundColor: ["#0EA5E9","#15803D","#D97706","#16A34A"], borderRadius: 6 }]
+    datasets: [{ data: Object.values(typeCounts), backgroundColor: ["#0EA5E9","#15803D","#D97706","#16A34A","#8B5CF6"], borderRadius: 6 }]
   },
-  options: { ...chartDefaults, plugins: { legend: { display: false } } }
+  options: { plugins: { legend: { display: false } }, scales: barScales }
 });
 
-// 2. Season Pie
+// 2. Season Distribution
 const seasonCounts = {};
-destinations.forEach(d => JSON.parse(d.season).forEach(s => seasonCounts[s] = (seasonCounts[s] || 0) + 1));
+destinations.forEach(d => parseSeasons(d.season).forEach(s => seasonCounts[s] = (seasonCounts[s] || 0) + 1));
 new Chart(document.getElementById("seasonChart"), {
   type: "doughnut",
   data: {
     labels: Object.keys(seasonCounts),
     datasets: [{ data: Object.values(seasonCounts), backgroundColor: ["#F59E0B","#3B82F6","#8B5CF6","#10B981"], borderWidth: 0 }]
   },
-  options: { plugins: { legend: { labels: { color: "#94A3B8" } } } }
+  options: pieLegend
 });
 
-// 3. Popularity Rankings
-const sorted = [...destinations].sort((a,b) => b.popularity - a.popularity);
+// 3. Top 20 Popularity Rankings
+const top20 = [...destinations].sort((a,b) => b.popularity - a.popularity).slice(0, 20);
 new Chart(document.getElementById("popularityChart"), {
   type: "bar",
   data: {
-    labels: sorted.map(d => d.name),
-    datasets: [{ data: sorted.map(d => d.popularity), backgroundColor: "#F59E0B", borderRadius: 4 }]
+    labels: top20.map(d => d.name),
+    datasets: [{ data: top20.map(d => d.popularity), backgroundColor: "#F59E0B", borderRadius: 4 }]
   },
   options: {
-    ...chartDefaults,
     plugins: { legend: { display: false } },
     scales: {
-      x: { ticks: { color: "#94A3B8", maxRotation: 45 }, grid: { color: "#1E293B" } },
-      y: { min: 4, max: 5, ticks: { color: "#94A3B8" }, grid: { color: "#1E293B" } }
+      x: { ticks: { color: "#94A3B8", maxRotation: 50, font: { size: 11 } }, grid: { color: "#1E293B" } },
+      y: { min: 3.8, max: 5, ticks: { color: "#94A3B8" }, grid: { color: "#1E293B" } }
     }
   }
 });
@@ -136,7 +155,31 @@ new Chart(document.getElementById("budgetChart"), {
     labels: Object.keys(budgetCounts),
     datasets: [{ data: Object.values(budgetCounts), backgroundColor: ["#10B981","#3B82F6","#8B5CF6"], borderWidth: 0 }]
   },
-  options: { plugins: { legend: { labels: { color: "#94A3B8" } } } }
+  options: pieLegend
+});
+
+// 5. Climate Distribution
+const climateCounts = {};
+destinations.forEach(d => { if (d.climate) climateCounts[d.climate] = (climateCounts[d.climate] || 0) + 1; });
+new Chart(document.getElementById("climateChart"), {
+  type: "doughnut",
+  data: {
+    labels: Object.keys(climateCounts),
+    datasets: [{ data: Object.values(climateCounts), backgroundColor: ["#06B6D4","#6366F1","#F97316","#84CC16"], borderWidth: 0 }]
+  },
+  options: pieLegend
+});
+
+// 6. Travel Style Distribution
+const styleCounts = {};
+destinations.forEach(d => { if (d.travel_style) styleCounts[d.travel_style] = (styleCounts[d.travel_style] || 0) + 1; });
+new Chart(document.getElementById("styleChart"), {
+  type: "bar",
+  data: {
+    labels: Object.keys(styleCounts),
+    datasets: [{ data: Object.values(styleCounts), backgroundColor: ["#F59E0B","#10B981","#3B82F6","#EC4899","#8B5CF6"], borderRadius: 6 }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: barScales }
 });
 </script>
 {% endblock %}

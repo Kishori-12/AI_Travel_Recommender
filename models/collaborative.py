@@ -37,7 +37,7 @@ logger     = logging.getLogger(__name__)
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "collab_model.pkl")
 _BASE      = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INTER_CSV  = os.path.join(_BASE, "data", "interactions.csv")
-ALL_DEST_IDS = list(range(1, 11))
+ALL_DEST_IDS = list(range(1, 111))
 _cache     = None
 
 
@@ -181,7 +181,8 @@ def get_all_collab_scores(user_id: str) -> dict[int, float]:
     except Exception as exc:
         logger.warning("[collaborative] Score error: %s — using global mean", exc)
         try:
-            return {did: _load_model()["global_mean"] for did in ALL_DEST_IDS}
+            payload = _load_model()
+            return {did: payload["global_mean"] for did in payload.get("items", ALL_DEST_IDS)}
         except Exception:
             return {did: 3.0 for did in ALL_DEST_IDS}
 
@@ -209,4 +210,4 @@ def recommend_for_user(user_id: str, top_n: int = 5) -> list[int]:
 
     except Exception as exc:
         logger.warning("[collaborative] recommend_for_user failed: %s", exc)
-        return [5, 2, 9, 1, 3][:top_n]
+        return [5, 2, 9, 1, 3, 94, 93, 81, 64, 34][:top_n]

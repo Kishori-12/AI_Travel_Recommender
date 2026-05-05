@@ -92,7 +92,7 @@
             </div>
 
             <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 fw-bold fs-5 rec-submit-btn" id="submitBtn">
-              <i class="bi bi-stars me-2"></i>Get My Top 5 Destinations
+              <i class="bi bi-stars me-2"></i>Get My Destinations
             </button>
           </form>
 
@@ -107,7 +107,7 @@
           <!-- Results header -->
           <div class="mb-4">
             <div class="d-flex align-items-center gap-2 mb-1">
-              <h2 class="fw-bold text-white mb-0">Your Top 5 Picks</h2>
+              <h2 class="fw-bold text-white mb-0">Your Top Picks</h2>
               <span class="rec-ai-badge"><i class="bi bi-cpu me-1"></i>AI Powered</span>
             </div>
             <p class="text-white-50 small">
@@ -122,10 +122,11 @@
           <div class="d-flex flex-column gap-3 flex-grow-1">
             {% for dest in results %}
             <div class="rec-result-card"
-                 style="animation-delay:{{ loop.index0 * 0.08 }}s"
+                 style="animation-delay:{{ loop.index0 * 0.08 }}s;cursor:pointer"
                  data-dest-id="{{ dest.id }}"
                  data-rec-position="{{ loop.index0 }}"
-                 data-rec-source="recommend">
+                 data-rec-source="recommend"
+                 onclick="openDestModal({{ dest.id }})">
 
               <!-- Rank badge -->
               <div class="rec-rank {% if loop.index == 1 %}rec-rank-gold{% elif loop.index == 2 %}rec-rank-silver{% elif loop.index == 3 %}rec-rank-bronze{% endif %}">
@@ -151,11 +152,15 @@
                   <span class="badge type-badge-{{ dest.type|lower }}">{{ dest.type }}</span>
                   <span class="badge bg-secondary">{{ dest.budget }}</span>
                   {% if dest.season %}
-                  {% set seasons = dest.season if dest.season is iterable and dest.season is not string else [] %}
+                  {% if dest.season is string %}
+                    {% set seasons = dest.season | replace("'", '"') | from_json if '[' in dest.season else [dest.season] %}
+                  {% else %}
+                    {% set seasons = dest.season %}
+                  {% endif %}
                   {% for s in seasons[:2] %}
                   <span class="badge bg-outline-muted">{{ s }}</span>
                   {% endfor %}
-                  {% endif %}
+                {% endif %}
                 </div>
 
                 <p class="text-white-50 mb-2" style="font-size:.78rem;line-height:1.4">{{ dest.speciality }}</p>
@@ -230,7 +235,7 @@
               </div>
 
               <!-- Action -->
-              <div class="rec-card-action">
+              <div class="rec-card-action" onclick="event.stopPropagation()">
                 <a href="/destination/{{ dest.id }}" class="btn btn-outline-primary btn-sm rounded-3 px-3">
                   <i class="bi bi-geo-alt me-1"></i>Details
                 </a>
@@ -264,7 +269,7 @@
 
           <!-- Footer actions -->
           <div class="d-flex gap-3 mt-4 flex-wrap">
-            <a href="/results?budget={{ form_data.budget or '' }}&interest={{ form_data.interest or '' }}&season={{ form_data.season or '' }}"
+            <a href="/results?budget={{ form_data.budget | urlencode if form_data.budget else '' }}&interest={{ form_data.interest | urlencode if form_data.interest else '' }}&season={{ form_data.season | urlencode if form_data.season else '' }}"
                class="btn btn-primary rounded-pill px-4">
               <i class="bi bi-grid me-2"></i>View All Results
             </a>
@@ -318,7 +323,7 @@
             <span class="text-muted small">/ 5.0 popularity</span>
           </div>
           <div class="progress" style="height:6px">
-            <div class="progress-bar bg-primary" id="modalProgress" role="progressbar"></div>
+            <div class="progress-bar bg-primary" id="modalProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
           </div>
         </div>
       </div>
@@ -370,7 +375,10 @@ function openDestModal(id) {
       document.getElementById("modalImg").alt             = d.name;
       document.getElementById("modalDesc").textContent    = d.speciality;
       document.getElementById("modalRating").textContent  = d.popularity;
-      document.getElementById("modalProgress").style.width = `${(d.popularity/5)*100}%`;
+      const pct = Math.round((d.popularity / 5) * 100);
+      const bar = document.getElementById("modalProgress");
+      bar.style.width = `${pct}%`;
+      bar.setAttribute("aria-valuenow", pct);
       const seasons = Array.isArray(d.season) ? d.season : JSON.parse(d.season || "[]");
       document.getElementById("modalBadges").innerHTML =
         `<span class="badge type-badge-${d.type.toLowerCase()}">${d.type}</span>` +
@@ -384,14 +392,22 @@ function openDestModal(id) {
 // ── Wishlist ─────────────────────────────────────────────────────────────────
 function saveToWishlist(id, btn) {
   fetch(`/api/wishlist/${id}`, { method: "POST" })
-    .then(r => r.json())
+    .then(r => {
+      if (r.status === 401 || r.status === 403) {
+        showToast("⚠️ Please log in to save destinations.");
+        return null;
+      }
+      return r.json();
+    })
     .then(data => {
+      if (!data) return;
       const added = data.status === "added";
       if (btn) {
         btn.querySelector("i").className = added ? "bi bi-bookmark-fill text-primary" : "bi bi-bookmark text-primary";
       }
       showToast(added ? "📌 Saved to Wishlist!" : "🗑️ Removed from Wishlist");
-    });
+    })
+    .catch(() => showToast("❌ Could not update wishlist."));
 }
 
 function showToast(msg) {

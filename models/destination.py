@@ -1,15 +1,55 @@
+import os
 import json
+import pandas as pd
 from firebase_config import db
 from google.cloud.firestore_v1 import FieldFilter
 
+_BASE     = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEST_CSV  = os.path.join(_BASE, "data", "destinations.csv")
+_csv_cache: list = []  # cleared on restart — picks up image column automatically
+
+def _load_csv_destinations() -> list:
+    """Load all destinations from CSV, cached in memory."""
+    global _csv_cache
+    if _csv_cache:
+        return _csv_cache
+    if not os.path.exists(DEST_CSV):
+        return []
+    df = pd.read_csv(DEST_CSV)
+    df["id"] = df["id"].astype(int)
+    # Normalise season to list
+    df["season"] = df["season"].apply(
+        lambda s: [x.strip() for x in str(s).split(",")] if isinstance(s, str) else s
+    )
+    _csv_cache = df.to_dict(orient="records")
+    return _csv_cache
+
+
 # ── Destinations ──────────────────────────────────────────────────────────────
 def get_all_destinations():
-    docs = db.collection("destinations").stream()
-    return [{"id": int(d.id), **d.to_dict()} for d in docs]
+    """Returns all destinations — Firestore records merged with CSV rows."""
+    # Fetch from Firestore
+    firestore_docs = [{"id": int(d.id), **d.to_dict()} for d in db.collection("destinations").stream()]
+    firestore_ids  = {d["id"] for d in firestore_docs}
+
+    # Fill missing IDs from CSV
+    csv_rows = [r for r in _load_csv_destinations() if r["id"] not in firestore_ids]
+
+    all_dests = firestore_docs + csv_rows
+    all_dests.sort(key=lambda d: d["id"])
+    return all_dests
+
 
 def get_destination_by_id(dest_id):
+    # Try Firestore first
     doc = db.collection("destinations").document(str(dest_id)).get()
-    return {"id": int(doc.id), **doc.to_dict()} if doc.exists else None
+    if doc.exists:
+        return {"id": int(doc.id), **doc.to_dict()}
+    # Fall back to CSV
+    for row in _load_csv_destinations():
+        if row["id"] == int(dest_id):
+            return dict(row)
+    return None
 
 def filter_destinations(budget=None, interest=None, season=None):
     ref = db.collection("destinations")

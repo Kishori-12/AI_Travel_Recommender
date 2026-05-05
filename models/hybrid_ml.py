@@ -51,31 +51,53 @@ CONTENT_W = 0.30
 
 # ── Sample data (used when CSVs are absent) ───────────────────────────────────
 _SAMPLE_DESTINATIONS = [
-    {"id":1,  "name":"Goa Beaches",      "type":"Beach",     "budget":"Medium","popularity":4.8,"season_score":0.75,"budget_score":2,"season":"Winter,Spring", "climate":"tropical",  "travel_style":"relaxation"},
-    {"id":2,  "name":"Leh Ladakh",        "type":"Adventure", "budget":"High",  "popularity":4.9,"season_score":0.40,"budget_score":3,"season":"Summer",        "climate":"cold",      "travel_style":"adventure"},
-    {"id":3,  "name":"Kerala Backwaters", "type":"Nature",    "budget":"Medium","popularity":4.7,"season_score":0.65,"budget_score":2,"season":"Winter,Monsoon","climate":"tropical",  "travel_style":"relaxation"},
-    {"id":4,  "name":"Jaipur",            "type":"Heritage",  "budget":"Low",   "popularity":4.6,"season_score":0.80,"budget_score":1,"season":"Winter,Spring", "climate":"desert",    "travel_style":"cultural"},
-    {"id":5,  "name":"Taj Mahal",         "type":"Heritage",  "budget":"Low",   "popularity":5.0,"season_score":0.90,"budget_score":1,"season":"Winter,Spring,Summer","climate":"desert","travel_style":"cultural"},
-    {"id":6,  "name":"Shimla",            "type":"Adventure", "budget":"Medium","popularity":4.3,"season_score":0.55,"budget_score":2,"season":"Summer,Spring",  "climate":"cold",      "travel_style":"adventure"},
-    {"id":7,  "name":"Varanasi",          "type":"Heritage",  "budget":"Low",   "popularity":4.5,"season_score":0.35,"budget_score":1,"season":"Winter",         "climate":"temperate", "travel_style":"cultural"},
-    {"id":8,  "name":"Rishikesh",         "type":"Adventure", "budget":"Low",   "popularity":4.4,"season_score":0.60,"budget_score":1,"season":"Spring,Summer",  "climate":"temperate", "travel_style":"adventure"},
-    {"id":9,  "name":"Andaman Islands",   "type":"Beach",     "budget":"High",  "popularity":4.8,"season_score":0.70,"budget_score":3,"season":"Winter,Spring",  "climate":"tropical",  "travel_style":"luxury"},
-    {"id":10, "name":"Coorg",             "type":"Nature",    "budget":"Medium","popularity":4.2,"season_score":0.50,"budget_score":2,"season":"Monsoon,Winter", "climate":"tropical",  "travel_style":"relaxation"},
+    {"id":1,  "name":"Goa Beaches",        "type":"Beach",     "budget":"Medium","popularity":4.8,"season_score":0.75,"budget_score":2,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"relaxation"},
+    {"id":2,  "name":"Leh Ladakh",          "type":"Adventure", "budget":"High",  "popularity":4.9,"season_score":0.40,"budget_score":3,"season":"Summer",              "climate":"cold",      "travel_style":"adventure"},
+    {"id":3,  "name":"Kerala Backwaters",   "type":"Nature",    "budget":"Medium","popularity":4.7,"season_score":0.65,"budget_score":2,"season":"Winter,Monsoon",      "climate":"tropical",  "travel_style":"relaxation"},
+    {"id":4,  "name":"Jaipur",              "type":"Heritage",  "budget":"Low",   "popularity":4.6,"season_score":0.80,"budget_score":1,"season":"Winter,Spring",       "climate":"desert",    "travel_style":"cultural"},
+    {"id":5,  "name":"Taj Mahal",           "type":"Heritage",  "budget":"Low",   "popularity":5.0,"season_score":0.90,"budget_score":1,"season":"Winter,Spring,Summer","climate":"desert",    "travel_style":"cultural"},
+    {"id":6,  "name":"Shimla",              "type":"Adventure", "budget":"Medium","popularity":4.3,"season_score":0.55,"budget_score":2,"season":"Summer,Spring",       "climate":"cold",      "travel_style":"adventure"},
+    {"id":7,  "name":"Varanasi",            "type":"Heritage",  "budget":"Low",   "popularity":4.5,"season_score":0.35,"budget_score":1,"season":"Winter",              "climate":"temperate", "travel_style":"cultural"},
+    {"id":8,  "name":"Rishikesh",           "type":"Adventure", "budget":"Low",   "popularity":4.4,"season_score":0.60,"budget_score":1,"season":"Spring,Summer",       "climate":"temperate", "travel_style":"adventure"},
+    {"id":9,  "name":"Andaman Islands",     "type":"Beach",     "budget":"High",  "popularity":4.8,"season_score":0.70,"budget_score":3,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"luxury"},
+    {"id":10, "name":"Coorg",               "type":"Nature",    "budget":"Medium","popularity":4.2,"season_score":0.50,"budget_score":2,"season":"Monsoon,Winter",      "climate":"tropical",  "travel_style":"relaxation"},
+    {"id":11, "name":"Manali",              "type":"Adventure", "budget":"Medium","popularity":4.6,"season_score":0.65,"budget_score":2,"season":"Summer,Spring",       "climate":"cold",      "travel_style":"adventure"},
+    {"id":12, "name":"Udaipur",             "type":"Heritage",  "budget":"Medium","popularity":4.7,"season_score":0.80,"budget_score":2,"season":"Winter,Spring",       "climate":"desert",    "travel_style":"cultural"},
+    {"id":13, "name":"Darjeeling",          "type":"Nature",    "budget":"Low",   "popularity":4.4,"season_score":0.60,"budget_score":1,"season":"Spring,Summer",       "climate":"cold",      "travel_style":"relaxation"},
+    {"id":14, "name":"Mysore",              "type":"Heritage",  "budget":"Low",   "popularity":4.3,"season_score":0.75,"budget_score":1,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"cultural"},
+    {"id":15, "name":"Ooty",                "type":"Nature",    "budget":"Low",   "popularity":4.2,"season_score":0.65,"budget_score":1,"season":"Spring,Summer",       "climate":"cold",      "travel_style":"relaxation"},
+    {"id":16, "name":"Munnar",              "type":"Nature",    "budget":"Medium","popularity":4.5,"season_score":0.70,"budget_score":2,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"relaxation"},
+    {"id":17, "name":"Hampi",               "type":"Heritage",  "budget":"Low",   "popularity":4.4,"season_score":0.80,"budget_score":1,"season":"Winter,Spring",       "climate":"desert",    "travel_style":"cultural"},
+    {"id":18, "name":"Pondicherry",         "type":"Beach",     "budget":"Medium","popularity":4.3,"season_score":0.70,"budget_score":2,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"relaxation"},
+    {"id":19, "name":"Spiti Valley",        "type":"Adventure", "budget":"High",  "popularity":4.7,"season_score":0.35,"budget_score":3,"season":"Summer",              "climate":"cold",      "travel_style":"adventure"},
+    {"id":20, "name":"Ranthambore",         "type":"Nature",    "budget":"High",  "popularity":4.5,"season_score":0.65,"budget_score":3,"season":"Winter,Spring",       "climate":"desert",    "travel_style":"adventure"},
+    {"id":60, "name":"Lakshadweep",         "type":"Beach",     "budget":"High",  "popularity":4.7,"season_score":0.70,"budget_score":3,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"luxury"},
+    {"id":61, "name":"Auli",                "type":"Adventure", "budget":"Medium","popularity":4.5,"season_score":0.40,"budget_score":2,"season":"Winter,Spring",       "climate":"cold",      "travel_style":"adventure"},
+    {"id":64, "name":"Tirupati",            "type":"Heritage",  "budget":"Low",   "popularity":4.8,"season_score":0.80,"budget_score":1,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"cultural"},
+    {"id":71, "name":"Wayanad",             "type":"Nature",    "budget":"Medium","popularity":4.6,"season_score":0.65,"budget_score":2,"season":"Monsoon,Winter",      "climate":"tropical",  "travel_style":"relaxation"},
+    {"id":74, "name":"Gokarna",             "type":"Beach",     "budget":"Low",   "popularity":4.4,"season_score":0.70,"budget_score":1,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"relaxation"},
+    {"id":81, "name":"Kabini",              "type":"Nature",    "budget":"High",  "popularity":4.7,"season_score":0.65,"budget_score":3,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"adventure"},
+    {"id":91, "name":"Ellora",              "type":"Heritage",  "budget":"Medium","popularity":4.6,"season_score":0.85,"budget_score":2,"season":"Winter,Spring",       "climate":"desert",    "travel_style":"cultural"},
+    {"id":93, "name":"Kanha",               "type":"Nature",    "budget":"High",  "popularity":4.7,"season_score":0.65,"budget_score":3,"season":"Winter,Spring",       "climate":"temperate", "travel_style":"adventure"},
+    {"id":94, "name":"Bandhavgarh",         "type":"Nature",    "budget":"High",  "popularity":4.8,"season_score":0.65,"budget_score":3,"season":"Winter,Spring",       "climate":"temperate", "travel_style":"adventure"},
+    {"id":97, "name":"Sanchi",              "type":"Heritage",  "budget":"Low",   "popularity":4.3,"season_score":0.80,"budget_score":1,"season":"Winter,Spring",       "climate":"temperate", "travel_style":"cultural"},
+    {"id":103,"name":"Konark",              "type":"Heritage",  "budget":"Low",   "popularity":4.5,"season_score":0.80,"budget_score":1,"season":"Winter,Spring",       "climate":"tropical",  "travel_style":"cultural"},
+    {"id":106,"name":"Ziro Valley",         "type":"Nature",    "budget":"Medium","popularity":4.5,"season_score":0.45,"budget_score":2,"season":"Spring,Summer",       "climate":"cold",      "travel_style":"adventure"},
 ]
 
 _SAMPLE_INTERACTIONS = [
-    ("user_001",1,5),("user_001",3,4),("user_001",9,5),("user_001",6,3),
-    ("user_002",2,5),("user_002",6,4),("user_002",8,5),("user_002",4,3),
-    ("user_003",4,5),("user_003",5,5),("user_003",7,4),("user_003",1,3),
-    ("user_004",3,5),("user_004",10,4),("user_004",1,4),("user_004",9,3),
-    ("user_005",5,5),("user_005",4,4),("user_005",7,5),("user_005",2,3),
-    ("user_006",2,4),("user_006",8,5),("user_006",6,4),("user_006",3,3),
-    ("user_007",9,5),("user_007",1,5),("user_007",3,4),("user_007",10,3),
-    ("user_008",7,5),("user_008",5,4),("user_008",4,5),("user_008",6,2),
-    ("user_009",10,5),("user_009",3,4),("user_009",6,3),("user_009",2,4),
-    ("user_010",1,4),("user_010",9,5),("user_010",2,3),("user_010",8,4),
-    ("user_011",5,5),("user_011",7,5),("user_011",4,4),("user_011",3,3),
-    ("user_012",6,5),("user_012",2,4),("user_012",8,5),("user_012",10,3),
+    ("user_001",1,5),("user_001",3,4),("user_001",9,5),("user_001",18,4),("user_001",60,5),("user_001",74,4),
+    ("user_002",2,5),("user_002",6,4),("user_002",8,5),("user_002",19,5),("user_002",61,4),("user_002",106,5),
+    ("user_003",4,5),("user_003",5,5),("user_003",7,4),("user_003",17,4),("user_003",91,5),("user_003",103,4),
+    ("user_004",3,5),("user_004",10,4),("user_004",16,5),("user_004",71,5),("user_004",81,4),("user_004",93,5),
+    ("user_005",5,5),("user_005",4,4),("user_005",7,5),("user_005",12,5),("user_005",64,4),("user_005",97,5),
+    ("user_006",2,4),("user_006",8,5),("user_006",11,5),("user_006",19,4),("user_006",61,5),("user_006",106,4),
+    ("user_007",9,5),("user_007",1,5),("user_007",18,4),("user_007",60,5),("user_007",74,4),("user_007",86,5),
+    ("user_008",7,5),("user_008",5,4),("user_008",22,5),("user_008",64,4),("user_008",97,5),("user_008",103,4),
+    ("user_009",10,5),("user_009",3,4),("user_009",16,5),("user_009",71,4),("user_009",81,5),("user_009",94,4),
+    ("user_010",1,4),("user_010",9,5),("user_010",11,5),("user_010",20,4),("user_010",93,5),("user_010",94,4),
+    ("user_011",5,5),("user_011",7,5),("user_011",12,4),("user_011",91,5),("user_011",97,4),("user_011",103,5),
+    ("user_012",6,5),("user_012",2,4),("user_012",19,5),("user_012",61,4),("user_012",106,5),("user_012",81,4),
 ]
 
 # ── In-process caches ─────────────────────────────────────────────────────────
@@ -397,7 +419,7 @@ def collaborative_filtering(user_id: str, top_n: int = 5) -> list[int]:
     """
     _, inter_df = load_data()
     if inter_df.empty:
-        return list(range(1, top_n + 1))
+        return list(range(1, min(top_n + 1, 111)))
 
     model, known_users = _train_svd(inter_df)
     users   = model["users"]
@@ -508,7 +530,7 @@ def get_recommendations(
     if not user_id:
         logger.info("[get_recommendations] Guest — popularity fallback")
         top = dest_df.sort_values("popularity", ascending=False).head(top_n)
-        return _build_output(top, {}, {}, {}, "popularity_fallback")
+        return _build_output(top, {did: 0.0 for did in dest_ids}, {did: 0.0 for did in dest_ids}, {did: 0.0 for did in dest_ids}, "popularity_fallback")
 
     # ── Detect cold-start ─────────────────────────────────────────────────────
     user_inter    = inter_df[inter_df["user_id"] == str(user_id)]
